@@ -1,199 +1,410 @@
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  Calendar,
-  CreditCard,
-  BarChart3,
-  Smartphone,
-  ChevronRight,
-  Trophy,
-  Users,
-  Star,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPin, Pause, Play, Search } from "lucide-react";
+import apiClient, { errorMessage } from "../../../services/apiClient";
+import type { ClubDetail } from "../../../types/api";
 
-const HomePage = () => {
+const openChatDrawer = () => {
+  window.dispatchEvent(new CustomEvent("gopitch:open-chat"));
+};
+
+const SPORTS = ["Tất cả", "Cầu lông", "Bóng đá", "Pickleball", "Tennis", "Bóng rổ", "Golf"];
+const CITIES = ["Đà Nẵng", "TP.HCM", "Hà Nội", "Tất cả"];
+
+const HERO_SLIDES = [
+  {
+    src: "/images/hero-football.jpg",
+    alt: "Sân bóng đá cỏ nhân tạo hiện đại vào buổi chiều tối (ảnh minh họa)",
+    label: "Bóng đá",
+  },
+  {
+    src: "/images/hero-badminton.jpg",
+    alt: "Nhà thi đấu cầu lông trong nhà ánh sáng tiêu chuẩn (ảnh minh họa)",
+    label: "Cầu lông",
+  },
+  {
+    src: "/images/hero-pickleball.jpg",
+    alt: "Cụm sân pickleball ngoài trời ven biển (ảnh minh họa)",
+    label: "Pickleball",
+  },
+];
+
+const HomePage: React.FC = () => {
   const navigate = useNavigate();
 
+  // Hero slider state (hỗ trợ prefers-reduced-motion + điều khiển thủ công)
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [paused, setPaused] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+
+  // Search form
+  const [city, setCity] = useState("Đà Nẵng");
+  const [sport, setSport] = useState("Tất cả");
+  const [keyword, setKeyword] = useState("");
+
+  // Sân tại Đà Nẵng (dữ liệu công khai thật từ API)
+  const [daNangSport, setDaNangSport] = useState("Tất cả");
+  const [clubs, setClubs] = useState<ClubDetail[]>([]);
+  const [loadingClubs, setLoadingClubs] = useState(true);
+  const [clubsError, setClubsError] = useState("");
+
+  useEffect(() => {
+    if (paused) return;
+    const id = window.setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 6000);
+    return () => window.clearInterval(id);
+  }, [paused]);
+
+  useEffect(() => {
+    const loadDaNangClubs = async () => {
+      setLoadingClubs(true);
+      setClubsError("");
+      try {
+        const { data } = await apiClient.get("/clubs", {
+          params: {
+            page: 1,
+            size: 24,
+            city: "Đà Nẵng",
+            sport: daNangSport !== "Tất cả" ? daNangSport : undefined,
+            active: true,
+          },
+        });
+        const actual = data.result ? data : data.data || data;
+        setClubs(actual.result || []);
+      } catch (err) {
+        setClubsError(errorMessage(err));
+      } finally {
+        setLoadingClubs(false);
+      }
+    };
+    void loadDaNangClubs();
+  }, [daNangSport]);
+
+  const displayedClubs = useMemo(() => clubs.slice(0, 12), [clubs]);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const params = new URLSearchParams();
+    if (city && city !== "Tất cả") params.set("city", city);
+    if (sport && sport !== "Tất cả") params.set("sport", sport);
+    if (keyword.trim()) params.set("keyword", keyword.trim());
+    navigate(`/pitch?${params.toString()}`);
+  };
+
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
-      {/* 1. HERO SECTION */}
-      <header className="relative overflow-hidden bg-slate-900 py-24 sm:py-32">
-        {/* Background Image & Overlay */}
-        <div className="absolute inset-0 z-0">
-          <img
-            src="https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?q=80&w=2070"
-            alt="Badminton Court"
-            className="h-full w-full object-cover opacity-30"
-          />
-          <div className="absolute inset-0 bg-gradient-to-br from-emerald-600/20 to-slate-900/90" />
-        </div>
+    <div className="bg-slate-50 text-slate-900">
+      {/* HERO ẢNH SÂN LỚN */}
+      <section className="relative bg-slate-900 overflow-hidden">
+        <div className="relative min-h-[460px] md:min-h-[520px] flex items-center">
+          {/* Ảnh nền — luôn hiển thị ảnh đầu ngay cả khi JS animation tắt */}
+          {HERO_SLIDES.map((slide, idx) => (
+            <img
+              key={slide.src}
+              src={slide.src}
+              alt={slide.alt}
+              width={1600}
+              height={900}
+              loading={idx === 0 ? "eager" : "lazy"}
+              fetchPriority={idx === 0 ? "high" : "auto"}
+              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
+                idx === slideIdx ? "opacity-100" : "opacity-0 pointer-events-none"
+              }`}
+            />
+          ))}
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/55 to-slate-950/35" />
 
-        <div className="container relative z-10 mx-auto px-6 lg:px-8">
-          <div className="max-w-3xl">
-            <span className="inline-flex items-center space-x-2 rounded-full bg-emerald-500/10 px-4 py-1 text-sm font-semibold leading-6 text-emerald-400 ring-1 ring-inset ring-emerald-500/20">
-              <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Nền tảng đặt sân số 1 Việt Nam</span>
-            </span>
+          <div className="relative z-10 mx-auto max-w-7xl w-full px-4 sm:px-6 py-12 md:py-16">
+            <div className="max-w-3xl">
+              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
+                Go Pitch · Đà Nẵng
+              </p>
+              <h1 className="mt-2 text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white">
+                Tìm sân, lên lịch chơi
+              </h1>
+              <p className="mt-3 text-sm sm:text-base text-slate-200 max-w-xl">
+                Tra cứu sân bóng đá, cầu lông, pickleball, tennis, bóng rổ và golf theo khu vực và lịch trống thực tế.
+              </p>
+            </div>
 
-            <h1 className="mt-8 text-5xl font-extrabold tracking-tight text-white sm:text-7xl">
-              Nâng Tầm Quản Lý <br />
-              <span className="text-emerald-400">Sân Thể Thao</span>
-            </h1>
+            {/* Thanh tìm kiếm gọn */}
+            <form
+              onSubmit={handleSearch}
+              className="mt-7 bg-white rounded-2xl p-2.5 sm:p-3 shadow-lg max-w-4xl grid grid-cols-1 md:grid-cols-12 gap-2.5"
+            >
+              <div className="md:col-span-3">
+                <label htmlFor="hero-city" className="sr-only">
+                  Thành phố
+                </label>
+                <select
+                  id="hero-city"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                >
+                  {CITIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <p className="mt-6 text-lg leading-8 text-slate-300">
-              Giải pháp toàn diện giúp chủ sân tối ưu doanh thu và người chơi
-              tìm được sân ưng ý chỉ trong{" "}
-              <span className="text-white font-bold italic text-xl">
-                30 giây
-              </span>
-              . Hiện đại - Nhanh chóng - Tin cậy.
-            </p>
+              <div className="md:col-span-3">
+                <label htmlFor="hero-sport" className="sr-only">
+                  Môn thể thao
+                </label>
+                <select
+                  id="hero-sport"
+                  value={sport}
+                  onChange={(e) => setSport(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                >
+                  {SPORTS.map((s) => (
+                    <option key={s} value={s}>
+                      {s === "Tất cả" ? "Tất cả các môn" : s}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <div className="mt-10 flex flex-col sm:flex-row gap-4">
-              <button
-                onClick={() => navigate("/pitch")}
-                className="flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-8 py-4 text-sm font-bold text-white shadow-lg shadow-emerald-500/30 transition-all hover:bg-emerald-400 hover:-translate-y-1"
-              >
-                Khám phá sân ngay <ChevronRight size={18} />
-              </button>
-              <button
-                onClick={() => navigate("/contact")}
-                className="rounded-xl border border-slate-700 bg-slate-800/50 px-8 py-4 text-sm font-bold text-white backdrop-blur-sm transition-all hover:bg-slate-800"
-              >
-                Hợp tác chủ sân
-              </button>
+              <div className="md:col-span-4 relative">
+                <label htmlFor="hero-keyword" className="sr-only">
+                  Khu vực hoặc tên sân
+                </label>
+                <Search
+                  size={16}
+                  aria-hidden="true"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+                <input
+                  id="hero-keyword"
+                  type="text"
+                  value={keyword}
+                  onChange={(e) => setKeyword(e.target.value)}
+                  placeholder="Khu vực hoặc tên sân..."
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <button
+                  type="submit"
+                  className="w-full h-full min-h-[42px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2"
+                >
+                  Tìm sân
+                </button>
+              </div>
+            </form>
+
+            {/* Lối nhanh sang Bản đồ & Hỏi sân + điều khiển ảnh */}
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-4 max-w-4xl">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => navigate("/maps")}
+                  className="px-4 py-2 rounded-lg bg-white/15 hover:bg-white/25 text-white border border-white/25 text-sm font-medium backdrop-blur-xs transition-colors"
+                >
+                  Mở bản đồ sân
+                </button>
+                <button
+                  type="button"
+                  onClick={openChatDrawer}
+                  className="px-4 py-2 rounded-lg bg-emerald-500/90 hover:bg-emerald-500 text-white text-sm font-semibold transition-colors"
+                >
+                  Hỏi sân nhanh
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2 text-xs text-slate-200">
+                <span className="hidden sm:inline text-slate-300">
+                  Ảnh minh họa: {HERO_SLIDES[slideIdx].label}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Ảnh trước"
+                  onClick={() => setSlideIdx((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
+                  className="p-1.5 rounded-lg bg-black/35 hover:bg-black/55 text-white border border-white/15"
+                >
+                  <ChevronLeft size={15} />
+                </button>
+                <button
+                  type="button"
+                  aria-label={paused ? "Tiếp tục chuyển ảnh" : "Tạm dừng chuyển ảnh"}
+                  onClick={() => setPaused((v) => !v)}
+                  className="p-1.5 rounded-lg bg-black/35 hover:bg-black/55 text-white border border-white/15"
+                >
+                  {paused ? <Play size={14} /> : <Pause size={14} />}
+                </button>
+                <button
+                  type="button"
+                  aria-label="Ảnh tiếp theo"
+                  onClick={() => setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length)}
+                  className="p-1.5 rounded-lg bg-black/35 hover:bg-black/55 text-white border border-white/15"
+                >
+                  <ChevronRight size={15} />
+                </button>
+              </div>
             </div>
           </div>
         </div>
-      </header>
-
-      {/* 2. STATS SECTION */}
-      <section className="relative z-20 -mt-12 container mx-auto px-6">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          {[
-            {
-              label: "Sân cầu lông",
-              value: "500+",
-              icon: <Trophy className="text-emerald-500" />,
-            },
-            {
-              label: "Người dùng/tháng",
-              value: "20.000+",
-              icon: <Users className="text-blue-500" />,
-            },
-            {
-              label: "Hài lòng",
-              value: "99%",
-              icon: <Star className="text-yellow-500" />,
-            },
-          ].map((stat, idx) => (
-            <div
-              key={idx}
-              className="flex items-center justify-between rounded-2xl bg-white p-8 shadow-xl shadow-slate-200/60 ring-1 ring-slate-100 transition-transform hover:-translate-y-1"
-            >
-              <div>
-                <p className="text-sm font-medium text-slate-500 uppercase tracking-wider">
-                  {stat.label}
-                </p>
-                <h3 className="text-3xl font-black text-slate-900 mt-1">
-                  {stat.value}
-                </h3>
-              </div>
-              <div className="rounded-full bg-slate-50 p-4">{stat.icon}</div>
-            </div>
-          ))}
-        </div>
       </section>
 
-      {/* 3. FEATURES SECTION */}
-      <section className="py-24 container mx-auto px-6">
-        <div className="text-center max-w-2xl mx-auto mb-16">
-          <h2 className="text-base font-bold text-emerald-600 uppercase tracking-widest">
-            Tính năng
-          </h2>
-          <p className="mt-2 text-4xl font-black text-slate-900 tracking-tight sm:text-5xl">
-            Ưu việt tại GoPitch
-          </p>
-          <p className="mt-4 text-lg text-slate-600">
-            Chúng tôi cung cấp công cụ mạnh mẽ nhất cho cả chủ sân và lông thủ.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
-          {[
-            {
-              title: "Lịch Sân Trực Quan",
-              desc: "Theo dõi trạng thái sân trống theo thời gian thực. Giao diện hiện đại, dễ thao tác.",
-              icon: <Calendar className="w-8 h-8" />,
-              color: "bg-emerald-500",
-            },
-            {
-              title: "Thanh Toán Tự Động",
-              desc: "Hỗ trợ QR Code, kiểm tra minh chứng thanh toán giúp quản lý dòng tiền minh bạch.",
-              icon: <CreditCard className="w-8 h-8" />,
-              color: "bg-blue-500",
-            },
-            {
-              title: "Báo Cáo Doanh Thu",
-              desc: "Thống kê chi tiết theo ngày/tháng giúp chủ sân nắm bắt tình hình kinh doanh.",
-              icon: <BarChart3 className="w-8 h-8" />,
-              color: "bg-purple-500",
-            },
-            {
-              title: "Đặt Sân Linh Hoạt",
-              desc: "Đặt sân mọi lúc mọi nơi, chọn đúng khung giờ và sân con yêu thích chỉ với vài chạm.",
-              icon: <Smartphone className="w-8 h-8" />,
-              color: "bg-orange-500",
-            },
-          ].map((f, i) => (
-            <div
-              key={i}
-              className="group relative rounded-3xl bg-white p-8 shadow-sm ring-1 ring-slate-200 transition-all hover:shadow-2xl hover:ring-emerald-200"
-            >
-              <div
-                className={`mb-6 inline-flex rounded-2xl ${f.color} p-4 text-white shadow-lg transition-transform group-hover:scale-110 group-hover:rotate-3`}
-              >
-                {f.icon}
-              </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-3">
-                {f.title}
-              </h3>
-              <p className="text-slate-600 leading-relaxed text-sm">{f.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 4. CALL TO ACTION */}
-      <section className="px-6 py-20">
-        <div className="container mx-auto relative overflow-hidden rounded-[2.5rem] bg-emerald-600 px-8 py-16 text-center shadow-2xl shadow-emerald-200 sm:px-16">
-          <div className="absolute top-0 right-0 -mr-20 -mt-20 h-64 w-64 rounded-full bg-emerald-500 opacity-50 blur-3xl" />
-          <div className="absolute bottom-0 left-0 -ml-20 -mb-20 h-64 w-64 rounded-full bg-emerald-400 opacity-50 blur-3xl" />
-
-          <div className="relative z-10 mx-auto max-w-2xl">
-            <h2 className="text-3xl font-black text-white sm:text-5xl">
-              Sẵn sàng trải nghiệm GoPitch?
-            </h2>
-            <p className="mt-6 text-lg text-emerald-50 text-opacity-80">
-              Tham gia cùng hàng nghìn chủ sân và người chơi ngay hôm nay để
-              trải nghiệm dịch vụ đặt sân chuyên nghiệp nhất.
+      {/* SÂN TẠI ĐÀ NẴNG — DỮ LIỆU CÔNG KHAI THẬT TỪ API */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 py-10 md:py-12 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-bold text-slate-900">Sân tại Đà Nẵng</h2>
+            <p className="text-sm text-slate-600 mt-1">
+              Dữ liệu công khai đã duyệt từ hệ thống. Phân biệt rõ sân đặt trực tuyến và hồ sơ danh bạ liên hệ.
             </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate("/pitch?city=%C4%90%C3%A0%20N%E1%BA%B5ng")}
+            className="text-sm font-semibold text-emerald-700 hover:text-emerald-800 whitespace-nowrap"
+          >
+            Xem tất cả ({clubs.length}) →
+          </button>
+        </div>
+
+        {/* Lọc nhanh theo môn */}
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc sân Đà Nẵng theo môn">
+          {SPORTS.map((s) => (
             <button
-              onClick={() => navigate("/signup")}
-              className="mt-10 rounded-2xl bg-white px-10 py-5 text-base font-black text-emerald-600 shadow-xl transition-all hover:scale-105 hover:bg-slate-50 active:scale-95"
+              key={s}
+              type="button"
+              onClick={() => setDaNangSport(s)}
+              className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                daNangSport === s
+                  ? "bg-emerald-600 text-white"
+                  : "bg-white border border-slate-200 text-slate-700 hover:border-emerald-600 hover:text-emerald-700"
+              }`}
             >
-              Bắt đầu miễn phí
+              {s}
             </button>
+          ))}
+        </div>
+
+        {clubsError && (
+          <div role="alert" className="p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">
+            Không thể tải danh sách sân Đà Nẵng: {clubsError}
+          </div>
+        )}
+
+        {loadingClubs ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <div key={n} className="bg-white border border-slate-200 rounded-xl overflow-hidden animate-pulse">
+                <div className="aspect-[16/10] bg-slate-200" />
+                <div className="p-4 space-y-2.5">
+                  <div className="h-4 bg-slate-200 rounded w-3/4" />
+                  <div className="h-3 bg-slate-200 rounded w-1/2" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : displayedClubs.length === 0 ? (
+          <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-sm text-slate-600">
+            Chưa có địa điểm công khai nào khớp bộ lọc hiện tại.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {displayedClubs.map((club) => {
+              const hasApprovedPhoto = Boolean(club.imageAvatar);
+              return (
+                <article
+                  key={club.id}
+                  onClick={() => navigate(`/detailpitch/${club.id}`)}
+                  className="cursor-pointer group bg-white border border-slate-200 hover:border-emerald-500 rounded-xl overflow-hidden transition-colors flex flex-col"
+                >
+                  <div className="aspect-[16/10] bg-slate-100 relative overflow-hidden">
+                    {hasApprovedPhoto ? (
+                      <img
+                        src={club.imageAvatar}
+                        alt={club.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-emerald-50/70 px-4 text-center">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+                          {club.sport || "Thể thao"}
+                        </span>
+                        <span className="mt-1 text-xs text-slate-500">
+                          Ảnh hiện trạng chờ chủ sân xác minh
+                        </span>
+                      </div>
+                    )}
+                    <span
+                      className={`absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold ${
+                        club.listingType === "BOOKABLE"
+                          ? "bg-emerald-600 text-white"
+                          : "bg-white/95 text-slate-700 border border-slate-200"
+                      }`}
+                    >
+                      {club.listingType === "BOOKABLE" ? "Đặt trực tuyến" : "Danh bạ · Liên hệ"}
+                    </span>
+                  </div>
+
+                  <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                    <div className="space-y-1.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="text-base font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors line-clamp-1">
+                          {club.name}
+                        </h3>
+                      </div>
+                      <p className="text-xs text-slate-600 flex items-start gap-1">
+                        <MapPin size={13} className="shrink-0 mt-0.5 text-slate-400" aria-hidden="true" />
+                        <span className="line-clamp-1">
+                          {club.address}
+                          {club.area ? `, ${club.area}` : ""}
+                        </span>
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+                      <span className="text-slate-500">
+                        {club.sport || "Thể thao"}
+                        {club.demoData ? " · Minh họa" : ""}
+                      </span>
+                      <span className="font-semibold text-emerald-700">Xem sân</span>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Quy trình ngắn gọn đặt phía dưới */}
+      <section className="border-t border-slate-200 bg-white">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10">
+          <h2 className="text-lg font-bold text-slate-900">Đặt sân nhanh với Go Pitch</h2>
+          <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <p className="text-xs font-semibold text-emerald-700">01 · Tìm kiếm</p>
+              <p className="mt-1 text-sm text-slate-700">
+                Lọc theo khu vực, môn chơi hoặc hỏi trực tiếp qua bảng Hỏi sân.
+              </p>
+            </div>
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <p className="text-xs font-semibold text-emerald-700">02 · Kiểm tra lịch</p>
+              <p className="mt-1 text-sm text-slate-700">
+                Xem sân còn trống theo giờ thực tế, giá niêm yết hoặc liên hệ sân danh bạ.
+              </p>
+            </div>
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <p className="text-xs font-semibold text-emerald-700">03 · Giữ chỗ 15 phút</p>
+              <p className="mt-1 text-sm text-slate-700">
+                Xác nhận giữ sân và thanh toán trực tuyến qua liên kết an toàn từ hệ thống.
+              </p>
+            </div>
           </div>
         </div>
       </section>
-
-      {/* FOOTER */}
-      <footer className="border-t border-slate-200 bg-white py-12 text-center text-slate-500">
-        <p className="text-sm font-medium italic">
-          © 2026 GoPitch Team. Kiến tạo cộng đồng cầu lông vững mạnh.
-        </p>
-      </footer>
     </div>
   );
 };

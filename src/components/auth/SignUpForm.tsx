@@ -40,6 +40,11 @@ export default function SignUpForm() {
     setError("");
     setSuccess("");
 
+    if (formData.password.length < 8) {
+      setError("Mật khẩu phải có ít nhất 8 ký tự!");
+      return;
+    }
+
     if (formData.password !== formData.confirmPassword) {
       setError("Mật khẩu nhập lại không khớp!");
       return;
@@ -54,6 +59,7 @@ export default function SignUpForm() {
         body: JSON.stringify({
           name: formData.fullName,
           email: formData.email,
+          phoneNumber: formData.phone,
           password: formData.password,
         }),
       });
@@ -142,7 +148,7 @@ export default function SignUpForm() {
                 <input
                   name="password"
                   type={showPassword ? "text" : "password"}
-                  placeholder="Tối thiểu 6 ký tự"
+                  placeholder="Tối thiểu 8 ký tự"
                   onChange={handleChange}
                   required
                 />

@@ -99,6 +99,56 @@ export interface DashboardMetrics {
   revenue: number;
 }
 
+/** Doanh thu của một CLB trong khoảng ngày. */
+export interface ClubRevenue {
+  clubId: number;
+  clubName: string;
+  total: number;
+  count: number;
+  paidCount: number;
+}
+
+/** Doanh thu gom theo từng chủ sân. */
+export interface OwnerRevenue {
+  ownerId: number;
+  ownerName: string;
+  ownerEmail: string;
+  clubCount: number;
+  total: number;
+  count: number;
+  paidCount: number;
+  clubs: ClubRevenue[];
+}
+
+/** Kết quả phân tích doanh thu toàn hệ thống. */
+export interface RevenueAnalysis {
+  owners: OwnerRevenue[];
+  daily: Record<string, number>;
+  total: number;
+  paidCount: number;
+  count: number;
+  from: string;
+  to: string;
+}
+
+/** Một dòng giao dịch trong báo cáo vận hành. */
+export interface ReportTransaction {
+  id: number;
+  club: string;
+  amount: number;
+  paid: boolean;
+  date: string;
+  slots: { pitch: string; start: string; end: string }[];
+}
+
+export interface OperationsReport {
+  transactions: ReportTransaction[];
+  daily: Record<string, number>;
+  total: number;
+  paidCount: number;
+  conflicts: { orderCode: number; amount: number; state: string }[];
+}
+
 export async function getAdminUsers(params: {
   page?: number;
   size?: number;
@@ -242,6 +292,35 @@ export async function getRevenueTransactions(params: {
 } = {}) {
   const { data } = await apiClient.get<PaginatedResponse<BillResponseDTO>>(
     "/admin/revenue/transactions",
+    { params },
+  );
+  return data;
+}
+
+/**
+ * Phân tích doanh thu theo từng chủ sân.
+ *
+ * Chỉ ADMIN gọi được. Khoảng ngày tối đa một năm; hai ngày bỏ trống thì
+ * BE lấy mặc định 30 ngày gần nhất.
+ */
+export async function getRevenueAnalysis(params: {
+  from?: string;
+  to?: string;
+} = {}) {
+  const { data } = await apiClient.get<RevenueAnalysis>(
+    "/admin/revenue/by-owner",
+    { params },
+  );
+  return data;
+}
+
+/** Báo cáo vận hành: giao dịch, doanh thu theo ngày và đơn xung đột. */
+export async function getOperationsReport(params: {
+  from: string;
+  to: string;
+}) {
+  const { data } = await apiClient.get<OperationsReport>(
+    "/owner/operations/report",
     { params },
   );
   return data;

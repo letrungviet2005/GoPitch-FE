@@ -1,181 +1,308 @@
-import apiClient,{errorMessage} from "../../../services/apiClient";
-import type {ClubDetail} from "../../../types/api";
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import classNames from "classnames/bind";
-import style from "./css/Pitch.module.scss";
-import Pitchs from "../../../components/pitch/Pitchs";
+import React, { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import apiClient, { errorMessage } from "../../../services/apiClient";
+import type { ClubDetail } from "../../../types/api";
 import Pagination from "../../../components/pagination/Pagination";
 import { getStoredLocation } from "../../../hooks/locationHandler";
 import { calculateDistance } from "../../../utils/distanceCalculator";
 
-const cx = classNames.bind(style);
+const CITIES = ["Tất cả", "Đà Nẵng", "TP.HCM", "Hà Nội"];
+const SPORTS = ["Tất cả", "Cầu lông", "Bóng đá", "Pickleball", "Tennis", "Bóng rổ", "Golf"];
 
 const Pitch: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
   const [currentPage, setCurrentPage] = useState(1);
-  const [error,setError]=useState("");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [totalPages, setTotalPages] = useState(1);
-  const [pitches, setPitches] = useState<ClubDetail[]>([]);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
+  const [clubs, setClubs] = useState<ClubDetail[]>([]);
+  const [searchTerm, setSearchTerm] = useState(searchParams.get("keyword") || "");
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(searchParams.get("keyword") || "");
+  const [selectedCity, setSelectedCity] = useState(searchParams.get("city") || "Tất cả");
+  const [selectedSport, setSelectedSport] = useState(searchParams.get("sport") || "Tất cả");
 
-  const pitchesPerPage = 12;
-
+  const pitchesPerPage = 20;
   const { lat, lng } = getStoredLocation() ?? {};
-
-  const formatTime = (timeString?: string) => {
-    if (!timeString) return "";
-    const parts = timeString.split(":");
-    return parts.length >= 2 ? `${parts[0]}:${parts[1]}` : timeString;
-  };
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedSearchTerm(searchTerm);
+      setDebouncedSearchTerm(searchTerm.trim());
       setCurrentPage(1);
-    }, 500);
+    }, 350);
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
   useEffect(() => {
-    const fetchPitches = async () => {
-      const token =
-        localStorage.getItem("accessToken") ||
-        sessionStorage.getItem("accessToken");
-      if (!token) return;
+    const next = new URLSearchParams();
+    if (debouncedSearchTerm) next.set("keyword", debouncedSearchTerm);
+    if (selectedCity !== "Tất cả") next.set("city", selectedCity);
+    if (selectedSport !== "Tất cả") next.set("sport", selectedSport);
+    setSearchParams(next, { replace: true });
+  }, [debouncedSearchTerm, selectedCity, selectedSport, setSearchParams]);
 
+  useEffect(() => {
+    const fetchClubs = async () => {
       try {
-        setLoading(true);setError("");
-
-        const {data} = await apiClient.get(debouncedSearchTerm?"/clubs/search":"/clubs",{params:{page:currentPage,size:pitchesPerPage,keyword:debouncedSearchTerm||undefined,active:true}});
+        setLoading(true);
+        setError("");
+        const { data } = await apiClient.get(
+          debouncedSearchTerm ? "/clubs/search" : "/clubs",
+          {
+            params: {
+              page: currentPage,
+              size: pitchesPerPage,
+              keyword: debouncedSearchTerm || undefined,
+              city: selectedCity !== "Tất cả" ? selectedCity : undefined,
+              sport: selectedSport !== "Tất cả" ? selectedSport : undefined,
+              active: true,
+            },
+          },
+        );
         const actualData = data.result ? data : data.data || data;
-        let rawPitches = actualData.result || [];
+        let rawClubs: ClubDetail[] = actualData.result || [];
 
         if (lat != null && lng != null) {
-          rawPitches = rawPitches.map((pitch: ClubDetail) => {
-            // Kiểm tra nếu sân có đủ tọa độ từ BE
-            if (pitch.latitude && pitch.longitude) {
+          rawClubs = rawClubs.map((club) => {
+            if (club.latitude != null && club.longitude != null) {
               const dist = calculateDistance(
                 lat,
                 lng,
-                Number(pitch.latitude),
-                Number(pitch.longitude)
+                Number(club.latitude),
+                Number(club.longitude),
               );
-              console.log(`Khoảng cách đến sân ${pitch.name}: ${dist} km`);
-              return { ...pitch, distance: dist };
+              return { ...club, distance: dist };
             }
-            return pitch;
+            return club;
           });
-
-          rawPitches.sort(
-            (a: ClubDetail, b: ClubDetail) => (a.distance || 999) - (b.distance || 999)
-          );
         }
 
-        setPitches(rawPitches);
+        setClubs(rawClubs);
         if (actualData.meta) {
-          setTotalPages(actualData.meta.pages || 1);
+          setTotalPages(Math.max(1, actualData.meta.pages || 1));
         }
-      } catch (error) {
-        setError(errorMessage(error));
+      } catch (err) {
+        setError(errorMessage(err));
       } finally {
         setLoading(false);
       }
     };
-
-    fetchPitches();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [currentPage, debouncedSearchTerm, lat, lng]);
-
-  const handlePitchClick = (id: number) => {
-    navigate(`/detailpitch/${id}`);
-  };
+    void fetchClubs();
+  }, [currentPage, debouncedSearchTerm, selectedCity, selectedSport, lat, lng]);
 
   return (
-    <div className={cx("container")}>
-      {error && <p role="alert">{error}</p>}
-      {/* Search Bar */}
-      <div className={cx("searchBar")}>
-        <input
-          type="text"
-          placeholder="Tìm kiếm tên sân hoặc địa chỉ..."
-          className={cx("input")}
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-        />
-        <div className={cx("filterGroup")}>
-          <button
-            className={cx("button")}
-            onClick={() => setSearchTerm("Cầu lông")}
-          >
-            🏸 Cầu lông
-          </button>
-          <button
-            className={cx("button")}
-            onClick={() => setSearchTerm("Pickleball")}
-          >
-            🏓 Pickleball
-          </button>
-          <button
-            className={cx("button")}
-            onClick={() => setSearchTerm("Bóng rổ")}
-          >
-            🏀 Bóng rổ
-          </button>
-        </div>
-      </div>
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <div className="container mx-auto px-4 md:px-6 py-8 max-w-6xl space-y-6">
+        <header className="space-y-2">
+          <h1 className="text-2xl md:text-3xl font-bold text-slate-900">
+            Danh sách sân thể thao
+          </h1>
+          <p className="text-sm text-slate-600">
+            Ưu tiên hiển thị Đà Nẵng lên đầu. Bạn có thể chuyển thành phố, lọc theo môn hoặc tìm theo khu vực.
+          </p>
+        </header>
 
-      {/* Loading State */}
-      {loading ? (
-        <div className={cx("loading")}>Đang tìm kiếm sân phù hợp...</div>
-      ) : (
-        <div className={cx("pitchList")}>
-          {pitches.length > 0 ? (
-            pitches.map((pitch) => (
-              <div
-                key={pitch.id}
-                onClick={() => handlePitchClick(pitch.id)}
-                className={cx("pitchItemWrapper")}
-              >
-                <Pitchs
-                  image={pitch.imageAvatar || "https://via.placeholder.com/300"}
-                  name={pitch.name}
-                  address={pitch.address}
-                  hours={`${formatTime(pitch.timeStart)} - ${formatTime(
-                    pitch.timeEnd
-                  )}`}
-                  rating={4.5}
-                  distance={
-                    pitch.distance !== undefined
-                      ? `${pitch.distance.toFixed(1)} km`
-                      : null
-                  }
-                />
-              </div>
-            ))
-          ) : (
-            <div className={cx("noData")}>
-              <p>
-                Rất tiếc, không tìm thấy sân nào khớp với "{debouncedSearchTerm}
-                "
-              </p>
+        {/* Bộ lọc gọn, ưu tiên nhãn chữ */}
+        <section
+          aria-label="Bộ lọc tìm sân"
+          className="bg-white border border-slate-200 rounded-2xl p-4 space-y-4"
+        >
+          <div className="flex flex-col md:flex-row gap-3">
+            <div className="flex-1">
+              <label htmlFor="pitch-search" className="sr-only">
+                Tìm theo tên sân hoặc địa chỉ
+              </label>
+              <input
+                id="pitch-search"
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Tìm tên sân, đường, khu vực (VD: Hòa Xuân, Thanh Khê, Ariyana)..."
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              />
             </div>
-          )}
-        </div>
-      )}
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className={cx("paginationWrapper")}>
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={(page) => setCurrentPage(page)}
-          />
-        </div>
-      )}
+            <div className="md:w-48">
+              <label htmlFor="pitch-city" className="sr-only">
+                Chọn thành phố
+              </label>
+              <select
+                id="pitch-city"
+                value={selectedCity}
+                onChange={(e) => {
+                  setSelectedCity(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              >
+                {CITIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c === "Tất cả" ? "Tất cả thành phố" : c}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc theo môn thể thao">
+            {SPORTS.map((sport) => {
+              const active = selectedSport === sport;
+              return (
+                <button
+                  key={sport}
+                  type="button"
+                  onClick={() => {
+                    setSelectedSport(sport);
+                    setCurrentPage(1);
+                  }}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition focus:outline-none focus:ring-2 focus:ring-emerald-600 ${
+                    active
+                      ? "bg-emerald-600 text-white border-emerald-600"
+                      : "bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-600 hover:text-emerald-700"
+                  }`}
+                >
+                  {sport}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {error && (
+          <div
+            role="alert"
+            className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm"
+          >
+            {error}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="bg-white border border-slate-200 rounded-2xl p-4 h-64 animate-pulse"
+              />
+            ))}
+          </div>
+        ) : clubs.length === 0 ? (
+          <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-2">
+            <p className="text-base font-semibold text-slate-800">
+              Không tìm thấy sân phù hợp với bộ lọc hiện tại.
+            </p>
+            <p className="text-sm text-slate-500">
+              Thử đổi thành phố, bỏ chọn môn thể thao hoặc xóa từ khóa tìm kiếm.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {clubs.map((club) => {
+              const isBookable =
+                club.listingType !== "DIRECTORY" && club.ownerVerified !== false;
+              const minPrice =
+                club.pitchPrices && club.pitchPrices.length > 0
+                  ? Math.min(...club.pitchPrices.map((p) => p.price))
+                  : null;
+              const locationLine = [club.area, club.city].filter(Boolean).join(", ");
+
+              return (
+                <article
+                  key={club.id}
+                  className="bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col justify-between hover:border-slate-300 transition"
+                >
+                  <div>
+                    <div className="h-40 bg-slate-100 border-b border-slate-200 flex items-center justify-center overflow-hidden">
+                      {club.imageAvatar ? (
+                        <img
+                          src={club.imageAvatar}
+                          alt={club.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="text-center px-4">
+                          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            {club.sport || "Sân thể thao"}
+                          </p>
+                          <p className="text-xs text-slate-400 mt-1">Chưa có hình ảnh xác minh</p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="p-4 space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <h2 className="text-base font-semibold text-slate-900 leading-snug">
+                          {club.name}
+                        </h2>
+                        {club.sport && (
+                          <span className="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
+                            {club.sport}
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        {club.address}
+                        {locationLine ? ` • ${locationLine}` : ""}
+                        {club.distance != null ? ` (${club.distance.toFixed(1)} km)` : ""}
+                      </p>
+
+                      <div className="pt-1 flex flex-wrap items-center gap-2 text-xs">
+                        {isBookable ? (
+                          <span className="text-emerald-700 font-medium">
+                            {minPrice != null
+                              ? `Từ ${minPrice.toLocaleString("vi-VN")} VND/giờ`
+                              : "Hỗ trợ đặt lịch trực tuyến"}
+                          </span>
+                        ) : (
+                          <span className="text-slate-500">
+                            Hồ sơ danh bạ • Chưa có lịch trống trực tuyến
+                          </span>
+                        )}
+                        {club.demoData && (
+                          <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-medium">
+                            Dữ liệu minh họa
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="px-4 pb-4 pt-2 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/detailpitch/${club.id}`)}
+                      className="flex-1 py-2 px-3 rounded-xl border border-slate-200 text-slate-800 hover:bg-slate-50 text-xs font-semibold transition"
+                    >
+                      Xem thông tin
+                    </button>
+                    {isBookable && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/bookingpitch/${club.id}`)}
+                        className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition"
+                      >
+                        Đặt lịch
+                      </button>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        {totalPages > 1 && (
+          <div className="pt-2">
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={(page) => setCurrentPage(page)}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 };

@@ -7,6 +7,7 @@ import {
   normalizeRole,
   storeAuthSession,
 } from "../../services/authService";
+import { errorMessage } from "../../services/apiClient";
 import styles from "./SignIn.module.scss";
 
 const cx = classNames.bind(styles);
@@ -64,8 +65,8 @@ export default function SignInForm() {
       }
 
       setGeneralError("An error occurred, please try again.");
-    } catch {
-      setGeneralError("Could not connect to the server.");
+    } catch (err) {
+      setGeneralError(errorMessage(err));
     } finally {
       setIsLoading(false);
     }

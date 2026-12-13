@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, lazy, Suspense } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+
+const Venue3DViewer = lazy(() => import("../../../components/viewer3d/Venue3DViewer"));
 import {
   MapPin,
   Star,
@@ -32,6 +34,7 @@ const DetailPitch = () => {
   const [comments, setComments] = useState<CommentResponseDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAllPhotos, setShowAllPhotos] = useState(false);
+  const [show3DViewer, setShow3DViewer] = useState(false);
   const [commentContent, setCommentContent] = useState("");
   const [commentRate, setCommentRate] = useState(5);
   const [submittingComment, setSubmittingComment] = useState(false);
@@ -189,11 +192,53 @@ const DetailPitch = () => {
               <h2 className="text-xl font-black text-slate-800 mb-4 uppercase italic">
                 Giới thiệu sân
               </h2>
-              <p className="text-slate-600 leading-relaxed mb-8">
-                Chào mừng bạn đến với{" "}
-                <strong className="text-blue-600">{club.name}</strong>. Sân được
-                đầu tư cơ sở vật chất hiện đại, mặt sân đạt chuẩn quốc tế.
+              <p className="text-slate-600 leading-relaxed mb-6">
+                {club.description ||
+                  club.notes ||
+                  `Thông tin địa điểm ${club.name} tại ${club.address}.`}
               </p>
+              {club.demoData && (
+                <p className="mb-4 inline-block px-3 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold">
+                  Dữ liệu minh họa — Lịch/giá dùng cho mục đích kiểm thử và giới thiệu.
+                </p>
+              )}
+              {(club.sourceUrl || club.checkedOn) && (
+                <div className="mb-6 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
+                  {club.checkedOn && <p>Ngày tra cứu: <strong>{club.checkedOn}</strong></p>}
+                  {club.sourceUrl && (
+                    <p className="truncate">
+                      Nguồn chính:{" "}
+                      <a href={club.sourceUrl} target="_blank" rel="noreferrer" className="text-emerald-700 underline">
+                        {club.sourceUrl}
+                      </a>
+                    </p>
+                  )}
+                  {club.secondSourceUrl && (
+                    <p className="truncate">
+                      Nguồn đối chiếu:{" "}
+                      <a href={club.secondSourceUrl} target="_blank" rel="noreferrer" className="text-emerald-700 underline">
+                        {club.secondSourceUrl}
+                      </a>
+                    </p>
+                  )}
+                </div>
+              )}
+              <div className="mb-6">
+                <button
+                  type="button"
+                  onClick={() => setShow3DViewer((v) => !v)}
+                  className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                >
+                  {show3DViewer ? "Ẩn mô hình 3D" : "Xem sân 3D"}
+                </button>
+              </div>
+              {show3DViewer && (
+                <div className="mb-6">
+                  <Suspense fallback={<p className="text-xs text-slate-500">Đang tải trình xem 3D...</p>}>
+                    <Venue3DViewer clubId={club.id} clubName={club.name} sport={club.sport} />
+                  </Suspense>
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div className="flex items-center gap-4 p-4 bg-blue-50/50 rounded-2xl">
                   <div className="w-12 h-12 bg-blue-500 text-white rounded-xl flex items-center justify-center shadow-lg shadow-blue-200">
@@ -218,11 +263,43 @@ const DetailPitch = () => {
                       Liên hệ đặt sân
                     </p>
                     <p className="font-bold text-emerald-900">
-                      {club.phoneNumber}
+                      {club.phoneNumber || "Liên hệ xác nhận"}
                     </p>
                   </div>
                 </div>
               </div>
+              {(club.publicHoursReference || club.venueDetailsReference || club.galleryReferenceUrl || club.sourceUrl) && (
+                <div className="mt-6 pt-5 border-t border-slate-100 space-y-2 text-xs text-slate-600">
+                  <p className="font-bold text-slate-800 uppercase tracking-wide text-[11px]">
+                    Thông tin tham khảo & đối soát nguồn
+                  </p>
+                  <p>
+                    <span className="font-semibold text-slate-700">Giờ hoạt động tham khảo:</span>{" "}
+                    {club.publicHoursStatus === "conflict"
+                      ? "Liên hệ xác nhận (các nguồn công khai ghi khung giờ khác nhau)"
+                      : club.publicHoursReference || "Chưa có dữ liệu giờ mở cửa"}
+                  </p>
+                  {club.venueDetailsReference && <p>{club.venueDetailsReference}</p>}
+                  {club.photoPublicationStatus && club.photoPublicationStatus !== "approved" && (
+                    <p className="text-slate-500">
+                      Ảnh hiện trạng: đang chờ xác minh bản quyền / chủ sân tải lên.
+                      {club.galleryReferenceUrl && (
+                        <>
+                          {" "}
+                          <a
+                            href={club.galleryReferenceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-emerald-700 underline"
+                          >
+                            Xem nguồn tham khảo
+                          </a>
+                        </>
+                      )}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="bg-white rounded-[2.5rem] shadow-sm border border-slate-100 overflow-hidden">
@@ -382,12 +459,40 @@ const DetailPitch = () => {
                   </div>
                 </div>
 
-                <button
-                  onClick={() => navigate(`/bookingpitch/${id}`)}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-5 rounded-2xl shadow-xl shadow-blue-600/20 transition-all active:scale-[0.98] mb-6 flex items-center justify-center gap-2 uppercase italic tracking-wider"
-                >
-                  Đặt sân ngay <ChevronRight size={20} />
-                </button>
+                {club.listingType !== "DIRECTORY" && club.ownerVerified !== false ? (
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/bookingpitch/${id}`)}
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-4 rounded-xl transition mb-6 flex items-center justify-center gap-2"
+                  >
+                    Đặt lịch trực tuyến <ChevronRight size={18} />
+                  </button>
+                ) : (
+                  <div className="mb-6 space-y-2">
+                    <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                      {club.sport === "Golf"
+                        ? "Sân golf đặt tee time trực tiếp qua đơn vị vận hành."
+                        : "Hồ sơ tham khảo danh bạ — chưa có dữ liệu lịch trống trực tuyến."}
+                    </p>
+                    {club.phoneNumber ? (
+                      <a
+                        href={`tel:${club.phoneNumber}`}
+                        className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3.5 rounded-xl transition flex items-center justify-center gap-2 text-sm"
+                      >
+                        Liên hệ sân ({club.phoneNumber})
+                      </a>
+                    ) : (
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${club.name} ${club.address} ${club.city || ""}`)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3.5 rounded-xl transition flex items-center justify-center gap-2 text-sm"
+                      >
+                        Mở bản đồ theo tên và địa chỉ
+                      </a>
+                    )}
+                  </div>
+                )}
 
                 <ul className="space-y-4 mb-8">
                   <li className="flex items-center gap-3 text-sm font-bold text-slate-600">

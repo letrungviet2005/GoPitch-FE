@@ -37,6 +37,11 @@ const navItems: NavItem[] = [
     path: "/admin/clubs",
   },
   {
+    icon: <BoxCubeIcon />,
+    name: "Duyệt sân & 3D",
+    path: "/admin/moderation",
+  },
+  {
     icon: <PieChartIcon />,
     name: "Dự báo lượt đặt",
     path: "/admin/predict",
@@ -50,6 +55,7 @@ const AppSidebar: React.FC = () => {
   const location = useLocation();
   const isAdmin=(localStorage.getItem("userRole")||sessionStorage.getItem("userRole"))?.toLowerCase()==="admin";
   const visibleItems=[...navItems,{icon:<CalenderIcon/>,name:"Lịch sân",path:"/admin/calendar"},...(isAdmin?[
+    {icon:<PieChartIcon/>,name:"Phân tích doanh thu",path:"/admin/revenue-analysis"},
     {icon:<UserCircleIcon/>,name:"Tài khoản",path:"/admin/users"},
     {icon:<UserCircleIcon/>,name:"Vai trò",path:"/admin/roles"},
     {icon:<UserCircleIcon/>,name:"Quyền",path:"/admin/permissions"}]:[])];

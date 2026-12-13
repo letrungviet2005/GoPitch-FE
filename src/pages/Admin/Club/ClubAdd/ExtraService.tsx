@@ -110,6 +110,7 @@ export const ExtraServiceSection = ({
         </div>
 
         <button
+          type="button"
           onClick={onAddService}
           className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-2xl text-xs font-black hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-200 transition-all active:scale-95"
         >
@@ -150,6 +151,7 @@ export const ExtraServiceSection = ({
 
                 {/* Nút xóa nhanh */}
                 <button
+                  type="button"
                   onClick={() => onRemoveService(svc.id)}
                   className="p-2 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
                 >

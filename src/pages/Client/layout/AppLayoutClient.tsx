@@ -2,6 +2,7 @@ import React from "react";
 import { Outlet } from "react-router-dom";
 import Header from "./Header/Header";
 import Footer from "./Footer/Footer";
+import ChatBot from "../ChatBot/ChatBot";
 
 const AppLayoutClient = () => {
   return (
@@ -17,6 +18,7 @@ const AppLayoutClient = () => {
       </main>
 
       <Footer />
+      <ChatBot />
     </div>
   );
 };

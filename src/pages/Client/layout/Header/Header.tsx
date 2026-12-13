@@ -1,134 +1,274 @@
-import { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import { Map, LayoutGrid, PhoneCall, Home, ChevronDown, LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { ChevronDown, Menu, X } from "lucide-react";
+
+const NAV_LINKS = [
+  { path: "/", label: "Khám phá" },
+  { path: "/pitch", label: "Đặt sân" },
+  { path: "/maps", label: "Bản đồ" },
+  { path: "/contact", label: "Liên hệ" },
+];
 
 const Header = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [scrolled, setScrolled] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [userRole, setUserRole] = useState("");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 20);
-
-    window.addEventListener("scroll", handleScroll);
-
     const token =
       localStorage.getItem("accessToken") ||
       sessionStorage.getItem("accessToken");
-
+    const role = (
+      localStorage.getItem("userRole") ||
+      sessionStorage.getItem("userRole") ||
+      ""
+    ).toLowerCase();
     setIsLoggedIn(!!token);
+    setUserRole(role);
+    setMobileMenuOpen(false);
+    setAccountOpen(false);
+  }, [location.pathname]);
 
-    return () => window.removeEventListener("scroll", handleScroll);
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setAccountOpen(false);
+        setMobileMenuOpen(false);
+      }
+    };
+    const onClickOutside = (e: MouseEvent) => {
+      if (accountRef.current && !accountRef.current.contains(e.target as Node)) {
+        setAccountOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onClickOutside);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onClickOutside);
+    };
   }, []);
 
-  const isActive = (path: string) => location.pathname === path;
+  const isActive = (path: string) =>
+    path === "/" ? location.pathname === "/" : location.pathname.startsWith(path);
 
-  const NavItem = ({
-    path,
-    icon: Icon,
-    label,
-  }: {
-    path: string;
-    icon: LucideIcon;
-    label: string;
-  }) => (
-    <button
-      onClick={() => navigate(path)}
-      className={`flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-all duration-200 ${
-        isActive(path)
-          ? "bg-emerald-500 text-white shadow-md shadow-emerald-200"
-          : "text-slate-600 hover:bg-slate-100 hover:text-emerald-600"
-      }`}
-    >
-      <Icon size={18} />
-      <span className="hidden lg:block">{label}</span>
-    </button>
-  );
+  const canManage = userRole === "admin" || userRole === "owner";
+
+  const handleLogout = () => {
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("userRole");
+    sessionStorage.removeItem("accessToken");
+    sessionStorage.removeItem("userRole");
+    setIsLoggedIn(false);
+    setUserRole("");
+    setAccountOpen(false);
+    navigate("/");
+  };
 
   return (
-    <header
-      className={`sticky top-0 z-50 w-full transition-all duration-300 ${
-        scrolled
-          ? "bg-white/80 backdrop-blur-md shadow-sm py-3"
-          : "bg-white py-5"
-      }`}
-    >
-      <div className="container mx-auto px-4 md:px-6">
-        <div className="flex items-center justify-between">
-          {/* LOGO */}
-          <div
-            className="flex items-center gap-1 cursor-pointer group"
-            onClick={() => navigate("/")}
-          >
-            <div className="bg-emerald-500 p-2 rounded-lg group-hover:rotate-12 transition-transform">
-              <span className="text-white font-black text-xl leading-none">
-                GO
-              </span>
-            </div>
-            <span className="text-slate-800 font-black text-2xl tracking-tighter">
-              PITCH
-            </span>
-          </div>
+    <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur border-b border-slate-200">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        {/* LOGO */}
+        <button
+          type="button"
+          onClick={() => navigate("/")}
+          className="flex items-center gap-1.5 shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded-lg"
+          aria-label="Go Pitch — Trang chủ"
+        >
+          <span className="inline-flex items-center justify-center bg-emerald-600 text-white font-black text-base px-2 py-1 rounded-lg tracking-tight">
+            GO
+          </span>
+          <span className="text-slate-900 font-black text-xl tracking-tight">
+            PITCH
+          </span>
+        </button>
 
-          {/* NAVIGATION */}
-          <nav className="hidden md:flex items-center gap-2 bg-slate-50 p-1.5 rounded-2xl border border-slate-100">
-            <NavItem path="/" icon={Home} label="Trang chủ" />
-            <NavItem path="/maps" icon={Map} label="Bản đồ" />
-            <NavItem path="/pitch" icon={LayoutGrid} label="Đặt sân" />
-            <NavItem path="/contact" icon={PhoneCall} label="Liên hệ" />
-          </nav>
-
-          {/* PROFILE / AUTH */}
-          <div className="flex items-center gap-3">
-            {isLoggedIn ? (
-              <div
-                className="flex items-center gap-3 p-1.5 pr-4 rounded-full border border-slate-200 cursor-pointer hover:bg-slate-50 transition-colors shadow-sm"
-                onClick={() => navigate("/profile")}
+        {/* DESKTOP NAV — liền mạch, cùng lề, không hộp nổi */}
+        <nav aria-label="Điều hướng chính" className="hidden md:flex items-center gap-1">
+          {NAV_LINKS.map((item) => {
+            const active = isActive(item.path);
+            return (
+              <button
+                key={item.path}
+                type="button"
+                onClick={() => navigate(item.path)}
+                aria-current={active ? "page" : undefined}
+                className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                  active
+                    ? "text-emerald-700 bg-emerald-50 font-semibold"
+                    : "text-slate-700 hover:text-slate-900 hover:bg-slate-100"
+                }`}
               >
-                <div className="w-9 h-9 rounded-full overflow-hidden ring-2 ring-emerald-500/20">
-                  <img
-                    src="https://tse4.mm.bing.net/th/id/OIP.LkrCBJoljYJlA43RIOjTdwHaHa?pid=Api&P=0&h=180"
-                    alt="Avatar"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
 
-                <div className="hidden sm:block">
-                  <p className="text-xs text-slate-400 font-medium leading-none mb-1">
-                    Chào bạn,
-                  </p>
-                  <p className="text-sm font-bold text-slate-700 leading-none">
-                    Tài khoản
-                  </p>
-                </div>
+        {/* RIGHT ACTIONS: Tài khoản + Mobile menu (nút tròn "Hỏi sân" nổi cố định góc dưới phải) */}
+        <div className="flex items-center gap-2 shrink-0">
 
-                <ChevronDown
-                  size={14}
-                  className="text-slate-400 hidden sm:block"
-                />
-              </div>
-            ) : (
+          {isLoggedIn ? (
+            <div ref={accountRef} className="relative">
+              <button
+                type="button"
+                aria-expanded={accountOpen}
+                aria-haspopup="menu"
+                onClick={() => setAccountOpen((v) => !v)}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+              >
+                <span>Tài khoản</span>
+                <ChevronDown size={15} aria-hidden="true" />
+              </button>
+
+              {accountOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-2 w-52 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-50"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => navigate("/booking-history")}
+                    className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                  >
+                    Lịch sử đặt sân
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => navigate("/profile")}
+                    className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                  >
+                    Hồ sơ cá nhân
+                  </button>
+                  {canManage && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => navigate("/admin")}
+                      className="w-full text-left px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50"
+                    >
+                      Quản trị sân
+                    </button>
+                  )}
+                  <div className="my-1 border-t border-slate-100" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleLogout}
+                    className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                  >
+                    Đăng xuất
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate("/signin")}
+              className="hidden sm:inline-flex px-3.5 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            >
+              Đăng nhập
+            </button>
+          )}
+
+          <button
+            type="button"
+            aria-label={mobileMenuOpen ? "Đóng menu" : "Mở menu điều hướng"}
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            className="md:hidden p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+          >
+            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
+      </div>
+
+      {/* MOBILE DRAWER MENU */}
+      {mobileMenuOpen && (
+        <nav
+          aria-label="Điều hướng di động"
+          className="md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1"
+        >
+          {NAV_LINKS.map((item) => {
+            const active = isActive(item.path);
+            return (
+              <button
+                key={item.path}
+                type="button"
+                onClick={() => navigate(item.path)}
+                className={`w-full text-left px-3.5 py-2.5 rounded-lg text-sm font-medium ${
+                  active
+                    ? "bg-emerald-50 text-emerald-700 font-semibold"
+                    : "text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+          <div className="pt-2 mt-2 border-t border-slate-100 space-y-1">
+            {isLoggedIn ? (
               <>
                 <button
+                  type="button"
+                  onClick={() => navigate("/booking-history")}
+                  className="w-full text-left px-3.5 py-2.5 rounded-lg text-sm text-slate-700 hover:bg-slate-100"
+                >
+                  Lịch sử đặt sân
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("/profile")}
+                  className="w-full text-left px-3.5 py-2.5 rounded-lg text-sm text-slate-700 hover:bg-slate-100"
+                >
+                  Hồ sơ cá nhân
+                </button>
+                {canManage && (
+                  <button
+                    type="button"
+                    onClick={() => navigate("/admin")}
+                    className="w-full text-left px-3.5 py-2.5 rounded-lg text-sm font-medium text-emerald-700 hover:bg-emerald-50"
+                  >
+                    Quản trị sân
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full text-left px-3.5 py-2.5 rounded-lg text-sm text-red-600 hover:bg-red-50"
+                >
+                  Đăng xuất
+                </button>
+              </>
+            ) : (
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
                   onClick={() => navigate("/signin")}
-                  className="px-4 py-2 text-slate-700 font-medium hover:text-emerald-600 transition"
+                  className="flex-1 py-2.5 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50"
                 >
                   Đăng nhập
                 </button>
-
                 <button
+                  type="button"
                   onClick={() => navigate("/signup")}
-                  className="px-5 py-2 rounded-xl bg-emerald-500 text-white font-medium hover:bg-emerald-600 transition shadow-md"
+                  className="flex-1 py-2.5 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700"
                 >
                   Đăng ký
                 </button>
-              </>
+              </div>
             )}
           </div>
-        </div>
-      </div>
+        </nav>
+      )}
     </header>
   );
 };

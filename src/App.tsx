@@ -11,6 +11,7 @@ import { ScrollToTop } from "./components/common/ScrollToTop";
 import Home from "./pages/Admin/Dashboard/Home";
 import Club from "./pages/Admin/Club/Club";
 import Revenue from "./pages/Admin/Revenue/Revenue";
+import RevenueAnalysis from "./pages/Admin/Revenue/RevenueAnalysis";
 import ClubAdd from "./pages/Admin/Club/ClubAdd/ClubAdd";
 import ClubUpdate from "./pages/Admin/Club/ClubUpdate/ClubUpdate";
 
@@ -24,7 +25,6 @@ import PaymentResult from "./pages/Client/Payment/PaymentResult/PaymentResult";
 import BookingHistory from "./pages/Client/BookingHistory/BookingHistory";
 import Profile from "./pages/Client/Profile/Profile";
 import Maps from "./pages/Client/Maps/ClubMap";
-import ChatBot from "./pages/Client/ChatBot/ChatBot";
 import ContactPage from "./pages/Client/Contact/Contact";
 
 import SignIn from "./pages/AuthPages/SignIn";
@@ -32,6 +32,7 @@ import SignUp from "./components/auth/SignUpForm";
 import NotFound from "./pages/OtherPage/NotFound";
 import ProtectedRoute from "./authentication/authentication";
 import PredictionDashboard from "./pages/Admin/AI/PredictionDashboard";
+import ClubModerationPage from "./pages/Admin/Moderation/ClubModerationPage";
 
 export default function App() {
   useEffect(() => {
@@ -51,8 +52,14 @@ export default function App() {
             <Route path="calendar" element={<CalendarManager />} />
             <Route element={<ProtectedRoute allowedRoles={["Admin"]} />}><Route path="users" element={<Management key="users" kind="users" />} /><Route path="roles" element={<Management key="roles" kind="roles" />} /><Route path="permissions" element={<Management key="permissions" kind="permissions" />} /></Route>
             <Route path="revenue" element={<Revenue />} />
+            <Route
+              element={<ProtectedRoute allowedRoles={["Admin"]} />}
+            >
+              <Route path="revenue-analysis" element={<RevenueAnalysis />} />
+            </Route>
             <Route path="clubs/add" element={<ClubAdd />} />
             <Route path="clubs/details/:id" element={<ClubUpdate />} />
+            <Route path="moderation" element={<ClubModerationPage />} />
             <Route path="predict" element={<PredictionDashboard />} />
           </Route>
         </Route>
@@ -79,9 +86,6 @@ export default function App() {
         {/* Fallback */}
         <Route path="*" element={<NotFound />} />
       </Routes>
-
-      {/* ChatBot floating – hiển thị toàn app */}
-      <ChatBot />
     </Router>
   );
 }

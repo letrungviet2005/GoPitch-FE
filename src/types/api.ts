@@ -64,6 +64,10 @@ export interface CalendarSlot {
   price: number;
   startTime: string;
   endTime: string;
+  held?: boolean;
+  booked?: boolean;
+  locked?: boolean;
+  status?: "AVAILABLE" | "HELD" | "BOOKED" | "LOCKED" | string;
 }
 
 export interface PitchPrice {
@@ -88,6 +92,7 @@ export interface ClubDetail {
   distance?: number;
   id: number;
   name: string;
+  description?: string;
   address: string;
   phoneNumber?: string;
   timeStart?: string;
@@ -97,6 +102,29 @@ export interface ClubDetail {
   pitchPrices?: PitchPrice[];
   pitches?: Pitch[];
   imageClubs?: { imageUrl: string }[];
+  seedKey?: string;
+  sport?: string;
+  city?: string;
+  area?: string;
+  sourceUrl?: string;
+  secondSourceUrl?: string;
+  checkedOn?: string;
+  notes?: string;
+  listingType?: "BOOKABLE" | "DIRECTORY" | string;
+  demoData?: boolean;
+  ownerVerified?: boolean;
+  approvalStatus?: "DRAFT" | "PENDING_REVIEW" | "APPROVED" | "REJECTED" | string;
+  publishedVersion?: number;
+  pendingRevisionStatus?: string;
+  rejectionReason?: string;
+  publicHoursReference?: string | null;
+  publicHoursStatus?: "reference" | "conflict" | "verify_with_owner" | "unknown" | string | null;
+  hoursSourceUrl?: string | null;
+  galleryReferenceUrl?: string | null;
+  candidatePhotoUrl?: string | null;
+  photoPublicationStatus?: string | null;
+  venueDetailsReference?: string | null;
+  bookingSetupStatus?: string | null;
 }
 
 export interface BookingSlot {

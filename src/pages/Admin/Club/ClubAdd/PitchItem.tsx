@@ -193,6 +193,7 @@ export const PitchItem = ({
     <div className="bg-white p-6 rounded-[2.5rem] border border-gray-100 shadow-xl mb-10 overflow-visible relative">
       {/* Nút Xóa sân ở góc */}
       <button
+        type="button"
         onClick={onRemovePitch}
         className="absolute -top-3 -right-3 bg-white text-red-400 p-2.5 rounded-full shadow-lg hover:text-red-600 hover:scale-110 transition-all border border-red-50 z-20"
       >
@@ -278,6 +279,7 @@ export const PitchItem = ({
 
                 {/* Xóa khung giờ */}
                 <button
+                  type="button"
                   onClick={() => onRemovePrice(pr.id)}
                   className="col-span-2 lg:col-span-1 flex justify-center text-gray-300 hover:text-red-500 transition-all hover:scale-110"
                 >

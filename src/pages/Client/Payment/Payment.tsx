@@ -27,12 +27,13 @@ const Payment: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const { selectedSlots, clubId, clubName } =
+  const { selectedSlots, clubId, clubName, demoData } =
     (location.state as {
       selectedSlots?: BookingSlot[];
       totalAmount?: number;
       clubId?: number;
       clubName?: string;
+      demoData?: boolean;
     }) || {};
 
   const [totalAmount,setTotalAmount]=useState<number|null>(null);
@@ -119,7 +120,10 @@ const Payment: React.FC = () => {
 
         <header className={cx("header")}>
           <h1>Xác nhận & Thanh toán</h1>
-          <p>Sử dụng cổng thanh toán an toàn PayOS</p>
+          <p>
+            Sử dụng cổng thanh toán an toàn PayOS
+            {demoData ? " · Dữ liệu minh họa (chế độ demo)" : ""}
+          </p>
         </header>
 
         {quoteError && <p role="alert">{quoteError}</p>}
