@@ -12,18 +12,12 @@ import {
 import { getClubById } from "../../../services/clubService";
 import { getCalendarsByDate } from "../../../services/calendarService";
 import type { BookingSlot, CalendarSlot, ClubDetail, Pitch } from "../../../types/api";
+import { resolveClubImage } from "../../../utils/courtImages";
 
 type PitchWithCalendars = Pitch & { calendars: CalendarSlot[] };
 
 const MAX_BOOKING_DAYS = 60;
 const WEEKDAY_HEADERS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
-
-function getCoverFallback(sport?: string): string {
-  const s = (sport || "").toLowerCase();
-  if (s.includes("bóng đá") || s.includes("football")) return "/images/hero-football.jpg";
-  if (s.includes("pickle")) return "/images/hero-pickleball.jpg";
-  return "/images/hero-badminton.jpg";
-}
 
 function toIsoDate(d: Date): string {
   const y = d.getFullYear();
@@ -334,22 +328,37 @@ const BookingPitch = () => {
     return `${first.time}–${endStr}`;
   }, [selectedSlots]);
 
+  const resolvedCover = useMemo(
+    () =>
+      resolveClubImage({
+        id: clubInfo?.id,
+        name: clubInfo?.name,
+        sport: clubInfo?.sport,
+        imageAvatar: clubInfo?.imageAvatar,
+        preferLandscape: true,
+      }),
+    [clubInfo],
+  );
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-28">
-      {/* Dải tiêu đề gọn có ảnh bìa, cùng lề max-w-7xl với Navbar */}
+      {/* Dải tiêu đề gọn có ảnh bìa, cùng lề max-w-[1520px] với Navbar */}
       <section className="bg-white border-b border-slate-200">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-5 space-y-4">
+        <div className="mx-auto max-w-[1520px] px-4 sm:px-6 lg:px-8 py-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-            <div className="w-full sm:w-36 h-24 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0 relative">
-              <img
-                src={clubInfo?.imageAvatar || getCoverFallback(clubInfo?.sport)}
-                alt={clubInfo?.name || "Sân thể thao"}
-                className="w-full h-full object-cover"
-              />
-              {!clubInfo?.imageAvatar && (
-                <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/65 text-white text-[10px]">
-                  Ảnh minh họa
-                </span>
+            <div className="w-full sm:w-40 h-24 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0 relative">
+              {resolvedCover.src ? (
+                <img
+                  src={resolvedCover.src}
+                  alt={resolvedCover.alt}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-emerald-50 px-2 text-center">
+                  <span className="text-[11px] font-bold uppercase text-emerald-700">
+                    {clubInfo?.sport || "Thể thao"}
+                  </span>
+                </div>
               )}
             </div>
             <div className="space-y-1 flex-1 min-w-0">
@@ -362,11 +371,6 @@ const BookingPitch = () => {
                   <ArrowLeft size={14} aria-hidden="true" />
                   Quay lại
                 </button>
-                {clubInfo?.demoData && (
-                  <span className="px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
-                    Dữ liệu minh họa
-                  </span>
-                )}
               </div>
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900 pt-0.5 truncate">
                 {clubInfo?.name || "Đặt lịch sân"}
@@ -530,8 +534,8 @@ const BookingPitch = () => {
         </div>
       </section>
 
-      {/* NỘI DUNG LƯỚI GIỜ — cùng lề max-w-7xl, không cắt chữ mép trái */}
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-5 space-y-4">
+      {/* NỘI DUNG LƯỚI GIỜ — cùng lề max-w-[1520px], không cắt chữ mép trái */}
+      <div className="mx-auto max-w-[1520px] px-4 sm:px-6 lg:px-8 py-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs sm:text-sm text-slate-600">
             Chọn tối đa 12 khung giờ liên tiếp trên cùng một sân con. Mỗi ô là 60 phút.
@@ -688,9 +692,9 @@ const BookingPitch = () => {
         )}
       </div>
 
-      {/* Thanh tổng tiền cố định đáy, cùng lề max-w-7xl */}
+      {/* Thanh tổng tiền cố định đáy, cùng lề max-w-[1520px] */}
       <footer className="fixed inset-x-0 bottom-0 z-30 bg-white border-t border-slate-200 shadow-lg">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="mx-auto max-w-[1520px] px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs text-slate-500">
               {selectedSlots.length > 0

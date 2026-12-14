@@ -164,7 +164,7 @@ const ClubMap: React.FC = () => {
     <div className="bg-slate-50 min-h-[calc(100vh-4rem)] flex flex-col">
       {/* Thanh lọc đồng bộ danh sách & bản đồ */}
       <section className="bg-white border-b border-slate-200">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-3.5 space-y-3">
+        <div className="mx-auto max-w-[1520px] px-4 sm:px-6 lg:px-8 py-3.5 space-y-3">
           <div className="flex flex-col md:flex-row md:items-center gap-2.5">
             <select
               aria-label="Chọn thành phố"
@@ -244,7 +244,7 @@ const ClubMap: React.FC = () => {
       </section>
 
       {error && (
-        <div role="alert" className="mx-auto max-w-7xl w-full px-4 sm:px-6 pt-3">
+        <div role="alert" className="mx-auto max-w-[1520px] w-full px-4 sm:px-6 lg:px-8 pt-3">
           <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
             Không thể tải danh sách sân: {error}
           </div>
@@ -252,7 +252,7 @@ const ClubMap: React.FC = () => {
       )}
 
       {/* Bố cục Desktop 2 cột cạnh nhau / Mobile chuyển tab */}
-      <div className="mx-auto max-w-7xl w-full flex-1 px-4 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div className="mx-auto max-w-[1520px] w-full flex-1 px-4 sm:px-6 lg:px-8 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* DANH SÁCH SÂN */}
         <aside
           aria-label="Danh sách địa điểm"
@@ -314,11 +314,6 @@ const ClubMap: React.FC = () => {
                     {!located && (
                       <span className="text-amber-700 bg-amber-50 px-2 py-0.5 rounded font-medium">
                         Chưa định vị trên bản đồ
-                      </span>
-                    )}
-                    {c.demoData && (
-                      <span className="text-slate-600 bg-slate-100 px-2 py-0.5 rounded font-medium">
-                        Dữ liệu minh họa
                       </span>
                     )}
                   </div>
@@ -408,7 +403,6 @@ const ClubMap: React.FC = () => {
                           <p className="text-xs text-slate-600 m-0">{item.address}</p>
                           <p className="text-[11px] text-emerald-700 font-medium m-0">
                             {item.listingType === "BOOKABLE" ? "Đặt trực tuyến" : "Danh bạ · Liên hệ"}
-                            {item.demoData ? " · Dữ liệu minh họa" : ""}
                           </p>
                           <div className="flex gap-2 pt-1">
                             <button

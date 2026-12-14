@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { MessageCircle, RotateCcw, X } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { MessageCircle, Minus, RotateCcw, X } from "lucide-react";
 import apiClient, { errorMessage } from "../../../services/apiClient";
+import { resolveClubImage } from "../../../utils/courtImages";
+import FormattedChatMessage from "./FormattedChatMessage";
 
 type Option = {
   id: string;
@@ -24,6 +26,9 @@ type Option = {
   orderCode?: number;
   orderState?: string;
   checkoutUrl?: string;
+  qrCode?: string | null;
+  accountName?: string | null;
+  accountNumber?: string | null;
   expiresAt?: string;
   paymentError?: string;
 };
@@ -84,13 +89,6 @@ const QUICK_SUGGESTIONS = [
   "Tìm sân bóng rổ tối mai từ 7 đến 9 giờ",
 ];
 
-function getSportFallbackImg(sport?: string): string {
-  const s = (sport || "").toLowerCase();
-  if (s.includes("bóng đá") || s.includes("football")) return "/images/hero-football.jpg";
-  if (s.includes("pickle")) return "/images/hero-pickleball.jpg";
-  return "/images/hero-badminton.jpg";
-}
-
 function getGuestSessionId(): string {
   const key = "gopitch_guest_chat_id";
   let id = localStorage.getItem(key);
@@ -110,11 +108,14 @@ export default function ChatBot() {
   const [messages, setMessages] = useState<{ role: "user" | "bot"; text: string }[]>([]);
   const [data, setData] = useState<ChatResponse | null>(null);
   const [orderStatus, setOrderStatus] = useState<{ orderCode: number; state: string; expiresAt?: string } | null>(null);
+  const [showAllOptions, setShowAllOptions] = useState(false);
   const sending = useRef(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const scrollAreaRef = useRef<HTMLDivElement | null>(null);
   const savedScrollTop = useRef(0);
   const navigate = useNavigate();
+  const location = useLocation();
+  const isBookingPage = location.pathname.startsWith("/bookingpitch");
 
   useEffect(() => {
     const onOpen = () => setOpen(true);
@@ -171,6 +172,7 @@ export default function ChatBot() {
       }
       const payload = ((r.data as unknown as { data?: ChatResponse }).data || r.data) as ChatResponse;
       setData(payload);
+      setShowAllOptions(false);
       if (payload.conversationId) {
         if (reset) localStorage.removeItem("gopitch_chat_conv_id");
         else localStorage.setItem("gopitch_chat_conv_id", payload.conversationId);
@@ -258,15 +260,19 @@ export default function ChatBot() {
 
   return (
     <>
-      {/* Một nút tròn nổi duy nhất góc dưới phải (56px), cách đáy để không che thanh "Tiếp tục đặt sân" */}
-      <div className="fixed bottom-24 right-4 sm:right-6 z-50 group">
+      {/* Một nút tròn nổi duy nhất góc dưới phải (56px); tự động đẩy lên trên trang đặt lịch để không che thanh tổng tiền */}
+      <div
+        className={`fixed right-4 sm:right-6 z-50 group ${
+          isBookingPage ? "bottom-24" : "bottom-6"
+        }`}
+      >
         <button
           type="button"
           aria-label={open ? "Đóng Hỏi sân" : "Hỏi sân"}
           aria-expanded={open}
           title="Hỏi sân"
           onClick={() => setOpen((v) => !v)}
-          className="w-14 h-14 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg border border-emerald-700 flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+          className="w-14 h-14 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg border border-emerald-700 flex items-center justify-center transition-transform hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
         >
           {open ? <X size={24} aria-hidden="true" /> : <MessageCircle size={24} aria-hidden="true" />}
         </button>
@@ -280,35 +286,58 @@ export default function ChatBot() {
         )}
       </div>
 
+      {/* Cửa sổ chat nổi kiểu khung nhắn tin (popup bo góc ngay phía trên nút launcher, mở đè không làm co trang) */}
       {open && (
         <aside
           role="dialog"
           aria-label="Trợ lý tra cứu sân Go Pitch"
-          className="fixed inset-x-0 bottom-0 md:inset-y-0 md:left-auto md:right-0 md:w-[420px] z-50 bg-white border-t md:border-t-0 md:border-l border-slate-200 shadow-2xl flex flex-col h-[86dvh] md:h-screen"
+          className={`fixed left-3 right-3 sm:left-auto sm:right-6 sm:w-[400px] z-50 bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col overflow-hidden ${
+            isBookingPage
+              ? "bottom-40 max-h-[min(560px,calc(100dvh-11.5rem))]"
+              : "bottom-24 max-h-[min(620px,calc(100dvh-7.5rem))]"
+          }`}
         >
-          <header className="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50 shrink-0">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">Hỏi sân Go Pitch</h2>
-              <p className="text-xs text-slate-500">
-                Tìm sân trống, xem giá và đặt hộ trực tiếp
-              </p>
+          <header className="px-4 py-3 border-b border-emerald-700/20 flex items-center justify-between bg-emerald-600 text-white shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-8 h-8 rounded-lg bg-white text-emerald-700 font-black text-xs flex items-center justify-center shrink-0 shadow-xs">
+                GP
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold leading-tight truncate">Hỏi sân Go Pitch</h2>
+                <p className="text-[11px] text-emerald-100 truncate">
+                  Tìm sân trống, xem giá và giữ chỗ 15 phút
+                </p>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 disabled={busy}
+                title="Bắt đầu cuộc trò chuyện mới"
+                aria-label="Bắt đầu cuộc trò chuyện mới"
                 onClick={() => void send("", undefined, true)}
-                className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100"
+                className="px-2 py-1 rounded-lg text-[11px] font-medium text-emerald-50 hover:bg-white/15 transition-colors disabled:opacity-50 inline-flex items-center gap-1"
               >
-                Làm mới
+                <RotateCcw size={13} aria-hidden="true" />
+                <span className="hidden sm:inline">Mới</span>
               </button>
               <button
                 type="button"
-                aria-label="Đóng bảng Hỏi sân"
+                title="Thu gọn"
+                aria-label="Thu gọn cửa sổ Hỏi sân"
                 onClick={() => setOpen(false)}
-                className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100"
+                className="p-1.5 rounded-lg text-emerald-50 hover:bg-white/15 transition-colors"
               >
-                Đóng
+                <Minus size={16} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                title="Đóng"
+                aria-label="Đóng cửa sổ Hỏi sân"
+                onClick={() => setOpen(false)}
+                className="p-1.5 rounded-lg text-emerald-50 hover:bg-white/15 transition-colors"
+              >
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
           </header>
@@ -346,26 +375,34 @@ export default function ChatBot() {
             {messages.map((m, i) => (
               <div
                 key={i}
-                className={`rounded-xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                className={`rounded-2xl px-3.5 py-2.5 text-sm ${
                   m.role === "user"
-                    ? "bg-emerald-600 text-white ml-8"
-                    : "bg-slate-100 text-slate-800 mr-6"
+                    ? "bg-emerald-600 text-white ml-8 rounded-br-sm"
+                    : "bg-slate-100 text-slate-800 mr-6 rounded-bl-sm"
                 }`}
               >
-                {m.text}
+                {m.role === "user" ? m.text : <FormattedChatMessage text={m.text} />}
               </div>
             ))}
 
             {busy && (
-              <div role="status" className="text-xs text-slate-500 px-1">
-                Đang kiểm tra lịch trống...
+              <div role="status" className="text-xs text-slate-500 px-1 flex items-center gap-2">
+                <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                GoPitch đang kiểm tra lịch trống...
               </div>
             )}
 
-            {/* Thẻ suất trống: bấm toàn bộ vùng chính để mở màn đặt sân đúng ngày & làm nổi suất */}
+            {/* Thẻ suất trống: hiển thị tối đa 3 sân ban đầu + nút Xem thêm */}
             {data?.options && data.options.length > 0 && (
               <div className="space-y-2.5">
-                {data.options.map((o, i) => (
+                {(showAllOptions ? data.options : data.options.slice(0, 3)).map((o, i) => {
+                  const resolved = resolveClubImage({
+                    id: o.clubId,
+                    name: o.clubName,
+                    sport: o.sport,
+                    imageAvatar: o.imageAvatar,
+                  });
+                  return (
                   <article
                     key={o.id}
                     role="button"
@@ -381,16 +418,19 @@ export default function ChatBot() {
                   >
                     <div className="flex gap-3 p-3">
                       <div className="w-20 h-20 rounded-lg overflow-hidden bg-slate-100 shrink-0 relative">
-                        <img
-                          src={o.imageAvatar || getSportFallbackImg(o.sport)}
-                          alt={o.clubName}
-                          loading="lazy"
-                          className="w-full h-full object-cover"
-                        />
-                        {!o.imageAvatar && (
-                          <span className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[9px] text-center py-0.5">
-                            Ảnh minh họa
-                          </span>
+                        {resolved.src ? (
+                          <img
+                            src={resolved.src}
+                            alt={resolved.alt}
+                            loading="lazy"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-100 to-emerald-50 px-1 text-center">
+                            <span className="text-[10px] font-bold uppercase text-emerald-700">
+                              {o.sport || "Thể thao"}
+                            </span>
+                          </div>
                         )}
                       </div>
                       <div className="flex-1 min-w-0 space-y-1">
@@ -413,11 +453,6 @@ export default function ChatBot() {
                           <span className="text-[11px] font-semibold text-emerald-700">
                             Chọn khung giờ →
                           </span>
-                          {o.demoData && (
-                            <span className="text-[10px] font-medium text-amber-700">
-                              Dữ liệu minh họa
-                            </span>
-                          )}
                         </div>
                       </div>
                     </div>
@@ -455,7 +490,19 @@ export default function ChatBot() {
                       </button>
                     </div>
                   </article>
-                ))}
+                  );
+                })}
+                {data.options.length > 3 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllOptions((v) => !v)}
+                    className="w-full py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors"
+                  >
+                    {showAllOptions
+                      ? "Thu gọn bớt"
+                      : `Xem thêm ${data.options.length - 3} sân phù hợp khác`}
+                  </button>
+                )}
               </div>
             )}
 

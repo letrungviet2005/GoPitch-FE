@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight, MapPin, Pause, Play, Search } from "lucide-react";
 import apiClient, { errorMessage } from "../../../services/apiClient";
 import type { ClubDetail } from "../../../types/api";
+import { resolveClubImage } from "../../../utils/courtImages";
 
 const openChatDrawer = () => {
   window.dispatchEvent(new CustomEvent("gopitch:open-chat"));
@@ -13,18 +14,28 @@ const CITIES = ["Đà Nẵng", "TP.HCM", "Hà Nội", "Tất cả"];
 
 const HERO_SLIDES = [
   {
-    src: "/images/hero-football.jpg",
-    alt: "Sân bóng đá cỏ nhân tạo hiện đại vào buổi chiều tối (ảnh minh họa)",
-    label: "Bóng đá",
-  },
-  {
-    src: "/images/hero-badminton.jpg",
-    alt: "Nhà thi đấu cầu lông trong nhà ánh sáng tiêu chuẩn (ảnh minh họa)",
+    src: "/images/courts/cau-long/badminton-05.webp",
+    alt: "Sân cầu lông trong nhà mặt thảm xanh tiêu chuẩn",
     label: "Cầu lông",
   },
   {
+    src: "/images/courts/bong-da/football-06.webp",
+    alt: "Sân bóng đá cỏ nhân tạo tiêu chuẩn",
+    label: "Bóng đá",
+  },
+  {
+    src: "/images/courts/cau-long/badminton-01.webp",
+    alt: "Nhà thi đấu cầu lông trong nhà ánh sáng đều",
+    label: "Cầu lông",
+  },
+  {
+    src: "/images/courts/bong-da/football-05.webp",
+    alt: "Sân bóng đá ngoài trời cỏ nhân tạo",
+    label: "Bóng đá",
+  },
+  {
     src: "/images/hero-pickleball.jpg",
-    alt: "Cụm sân pickleball ngoài trời ven biển (ảnh minh họa)",
+    alt: "Cụm sân pickleball ngoài trời ven biển",
     label: "Pickleball",
   },
 ];
@@ -115,7 +126,7 @@ const HomePage: React.FC = () => {
           ))}
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/55 to-slate-950/35" />
 
-          <div className="relative z-10 mx-auto max-w-7xl w-full px-4 sm:px-6 py-12 md:py-16">
+          <div className="relative z-10 mx-auto max-w-[1520px] w-full px-4 sm:px-6 lg:px-8 py-12 md:py-16">
             <div className="max-w-3xl">
               <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
                 Go Pitch · Đà Nẵng
@@ -219,7 +230,7 @@ const HomePage: React.FC = () => {
 
               <div className="flex items-center gap-2 text-xs text-slate-200">
                 <span className="hidden sm:inline text-slate-300">
-                  Ảnh minh họa: {HERO_SLIDES[slideIdx].label}
+                  Môn nổi bật: {HERO_SLIDES[slideIdx].label}
                 </span>
                 <button
                   type="button"
@@ -252,7 +263,7 @@ const HomePage: React.FC = () => {
       </section>
 
       {/* SÂN TẠI ĐÀ NẴNG — DỮ LIỆU CÔNG KHAI THẬT TỪ API */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 py-10 md:py-12 space-y-6">
+      <section className="mx-auto max-w-[1520px] px-4 sm:px-6 lg:px-8 py-10 md:py-12 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold text-slate-900">Sân tại Đà Nẵng</h2>
@@ -294,8 +305,8 @@ const HomePage: React.FC = () => {
         )}
 
         {loadingClubs ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[1, 2, 3, 4, 5, 6].map((n) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
               <div key={n} className="bg-white border border-slate-200 rounded-xl overflow-hidden animate-pulse">
                 <div className="aspect-[16/10] bg-slate-200" />
                 <div className="p-4 space-y-2.5">
@@ -310,9 +321,14 @@ const HomePage: React.FC = () => {
             Chưa có địa điểm công khai nào khớp bộ lọc hiện tại.
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {displayedClubs.map((club) => {
-              const hasApprovedPhoto = Boolean(club.imageAvatar);
+              const resolved = resolveClubImage({
+                id: club.id,
+                name: club.name,
+                sport: club.sport,
+                imageAvatar: club.imageAvatar,
+              });
               return (
                 <article
                   key={club.id}
@@ -320,10 +336,10 @@ const HomePage: React.FC = () => {
                   className="cursor-pointer group bg-white border border-slate-200 hover:border-emerald-500 rounded-xl overflow-hidden transition-colors flex flex-col"
                 >
                   <div className="aspect-[16/10] bg-slate-100 relative overflow-hidden">
-                    {hasApprovedPhoto ? (
+                    {resolved.src ? (
                       <img
-                        src={club.imageAvatar}
-                        alt={club.name}
+                        src={resolved.src}
+                        alt={resolved.alt}
                         loading="lazy"
                         className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
                       />
@@ -367,7 +383,6 @@ const HomePage: React.FC = () => {
                     <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
                       <span className="text-slate-500">
                         {club.sport || "Thể thao"}
-                        {club.demoData ? " · Minh họa" : ""}
                       </span>
                       <span className="font-semibold text-emerald-700">Xem sân</span>
                     </div>
@@ -381,7 +396,7 @@ const HomePage: React.FC = () => {
 
       {/* Quy trình ngắn gọn đặt phía dưới */}
       <section className="border-t border-slate-200 bg-white">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10">
+        <div className="mx-auto max-w-[1520px] px-4 sm:px-6 lg:px-8 py-10">
           <h2 className="text-lg font-bold text-slate-900">Đặt sân nhanh với Go Pitch</h2>
           <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">

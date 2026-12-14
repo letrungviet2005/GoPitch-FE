@@ -24,6 +24,7 @@ import {
   getCommentsByClub,
 } from "../../../services/commentService";
 import type { ClubDetail, CommentResponseDTO } from "../../../types/api";
+import { resolveClubImage } from "../../../utils/courtImages";
 
 const DetailPitch = () => {
   const { id } = useParams();
@@ -34,7 +35,6 @@ const DetailPitch = () => {
   const [comments, setComments] = useState<CommentResponseDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAllPhotos, setShowAllPhotos] = useState(false);
-  const [show3DViewer, setShow3DViewer] = useState(false);
   const [commentContent, setCommentContent] = useState("");
   const [commentRate, setCommentRate] = useState(5);
   const [submittingComment, setSubmittingComment] = useState(false);
@@ -124,7 +124,16 @@ const DetailPitch = () => {
   const allImages = [
     club.imageAvatar,
     ...(club.imageClubs?.map((img) => img.imageUrl) || []),
-  ].filter(Boolean);
+  ].filter(Boolean) as string[];
+  const resolvedHero = resolveClubImage({
+    id: club.id,
+    name: club.name,
+    sport: club.sport,
+    imageAvatar: club.imageAvatar,
+    preferLandscape: true,
+  });
+  const displayImages =
+    allImages.length > 0 ? allImages : resolvedHero.src ? [resolvedHero.src] : [];
 
   const averageRating =
     comments.length > 0
@@ -135,7 +144,7 @@ const DetailPitch = () => {
 
   return (
     <div className="bg-slate-50 min-h-screen font-inter">
-      <div className="max-w-7xl mx-auto px-4 py-6">
+      <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 gap-4">
           <div>
             <h1 className="text-3xl font-black text-slate-900 uppercase italic mb-2">
@@ -161,29 +170,46 @@ const DetailPitch = () => {
           </div>
         </div>
 
-        <section className="relative h-[300px] md:h-[450px] grid grid-cols-4 grid-rows-2 gap-3 rounded-[2rem] overflow-hidden mb-10 shadow-xl group">
-          <div className="col-span-4 md:col-span-2 row-span-2 relative overflow-hidden">
-            <img
-              src={allImages[0]}
-              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-              alt="Main"
-            />
+        <section className="relative h-[280px] md:h-[420px] grid grid-cols-4 grid-rows-2 gap-3 rounded-3xl overflow-hidden mb-10 shadow-md bg-slate-100 group">
+          <div
+            className={`${
+              displayImages.length > 1 ? "col-span-4 md:col-span-2" : "col-span-4"
+            } row-span-2 relative overflow-hidden`}
+          >
+            {displayImages[0] ? (
+              <img
+                src={displayImages[0]}
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                alt={resolvedHero.alt}
+              />
+            ) : (
+              <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-emerald-50 px-6 text-center">
+                <span className="text-sm font-bold uppercase tracking-wider text-emerald-700">
+                  {club.sport || "Sân thể thao"}
+                </span>
+                <span className="mt-1 text-sm text-slate-500">
+                  Ảnh hiện trạng đang chờ chủ sân cập nhật
+                </span>
+              </div>
+            )}
           </div>
-          {allImages.slice(1, 5).map((url, idx) => (
+          {displayImages.slice(1, 5).map((url, idx) => (
             <div key={idx} className="hidden md:block relative overflow-hidden">
               <img
                 src={url}
                 className="w-full h-full object-cover transition-transform duration-500 hover:scale-110"
-                alt="Sub"
+                alt={`${club.name} - ảnh ${idx + 2}`}
               />
             </div>
           ))}
-          <button
-            onClick={() => setShowAllPhotos(true)}
-            className="absolute bottom-6 right-6 bg-white/90 backdrop-blur px-5 py-2.5 rounded-xl text-sm font-black shadow-lg flex items-center gap-2 hover:bg-white transition-all active:scale-95"
-          >
-            <LayoutGrid size={18} /> XEM TẤT CẢ {allImages.length} ẢNH
-          </button>
+          {displayImages.length > 1 && (
+            <button
+              onClick={() => setShowAllPhotos(true)}
+              className="absolute bottom-5 right-5 bg-white/90 backdrop-blur px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-lg flex items-center gap-2 hover:bg-white transition-all active:scale-95"
+            >
+              <LayoutGrid size={16} /> Xem tất cả {displayImages.length} ảnh
+            </button>
+          )}
         </section>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
@@ -197,11 +223,6 @@ const DetailPitch = () => {
                   club.notes ||
                   `Thông tin địa điểm ${club.name} tại ${club.address}.`}
               </p>
-              {club.demoData && (
-                <p className="mb-4 inline-block px-3 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold">
-                  Dữ liệu minh họa — Lịch/giá dùng cho mục đích kiểm thử và giới thiệu.
-                </p>
-              )}
               {(club.sourceUrl || club.checkedOn) && (
                 <div className="mb-6 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
                   {club.checkedOn && <p>Ngày tra cứu: <strong>{club.checkedOn}</strong></p>}
@@ -224,21 +245,15 @@ const DetailPitch = () => {
                 </div>
               )}
               <div className="mb-6">
-                <button
-                  type="button"
-                  onClick={() => setShow3DViewer((v) => !v)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                >
-                  {show3DViewer ? "Ẩn mô hình 3D" : "Xem sân 3D"}
-                </button>
+                <Suspense fallback={<p className="text-xs text-slate-500">Đang tải mô hình 3D...</p>}>
+                  <Venue3DViewer
+                    clubId={club.id}
+                    clubName={club.name}
+                    sport={club.sport}
+                    pitches={club.pitches}
+                  />
+                </Suspense>
               </div>
-              {show3DViewer && (
-                <div className="mb-6">
-                  <Suspense fallback={<p className="text-xs text-slate-500">Đang tải trình xem 3D...</p>}>
-                    <Venue3DViewer clubId={club.id} clubName={club.name} sport={club.sport} />
-                  </Suspense>
-                </div>
-              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div className="flex items-center gap-4 p-4 bg-blue-50/50 rounded-2xl">
                   <div className="w-12 h-12 bg-blue-500 text-white rounded-xl flex items-center justify-center shadow-lg shadow-blue-200">

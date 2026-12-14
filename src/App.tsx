@@ -1,5 +1,6 @@
 import Management from "./pages/Admin/Management";
 import CalendarManager from "./pages/Admin/CalendarManager";
+import OrdersManager from "./pages/Admin/OrdersManager";
 import { useEffect } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { handleAndStoreLocation } from "./hooks/locationHandler";
@@ -32,6 +33,7 @@ import SignUp from "./components/auth/SignUpForm";
 import NotFound from "./pages/OtherPage/NotFound";
 import ProtectedRoute from "./authentication/authentication";
 import PredictionDashboard from "./pages/Admin/AI/PredictionDashboard";
+import AIPlayground from "./pages/Admin/AI/AIPlayground";
 import ClubModerationPage from "./pages/Admin/Moderation/ClubModerationPage";
 
 export default function App() {
@@ -47,6 +49,7 @@ export default function App() {
         >
           <Route path="/admin" element={<AppLayout />}>
             <Route index element={<Home />} />
+            <Route path="orders" element={<OrdersManager />} />
             <Route path="clubs" element={<Club />} />
             <Route path="pitch" element={<CalendarManager />} />
             <Route path="calendar" element={<CalendarManager />} />
@@ -61,6 +64,7 @@ export default function App() {
             <Route path="clubs/details/:id" element={<ClubUpdate />} />
             <Route path="moderation" element={<ClubModerationPage />} />
             <Route path="predict" element={<PredictionDashboard />} />
+            <Route path="ai-playground" element={<AIPlayground />} />
           </Route>
         </Route>
 

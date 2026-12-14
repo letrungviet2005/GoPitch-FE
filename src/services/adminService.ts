@@ -95,8 +95,38 @@ export interface RevenueSummary {
 export interface DashboardMetrics {
   users: number;
   clubs: number;
+  activeClubs?: number;
   bills: number;
   revenue: number;
+  pendingModeration?: number;
+  activeHolds?: number;
+  paidOrders?: number;
+  conflictOrders?: number;
+}
+
+export interface AdminOrderSlot {
+  calendarId: number;
+  pitchName: string;
+  startTime: string;
+  endTime: string;
+  price: number;
+}
+
+export interface AdminPaymentOrder {
+  orderCode: number;
+  state: string;
+  amount: number;
+  billId?: number | null;
+  createdAt?: string;
+  expiresAt?: string;
+  checkoutUrl?: string | null;
+  refundReference?: string | null;
+  refundedAt?: string | null;
+  clubId?: number | null;
+  clubName: string;
+  customerName: string;
+  customerEmail: string;
+  slots: AdminOrderSlot[];
 }
 
 /** Doanh thu của một CLB trong khoảng ngày. */
@@ -322,6 +352,32 @@ export async function getOperationsReport(params: {
   const { data } = await apiClient.get<OperationsReport>(
     "/owner/operations/report",
     { params },
+  );
+  return data;
+}
+
+export async function getAdminOrders(params: {
+  state?: string;
+  search?: string;
+} = {}) {
+  const { data } = await apiClient.get<AdminPaymentOrder[]>(
+    "/owner/operations/orders",
+    { params },
+  );
+  return Array.isArray(data) ? data : [];
+}
+
+export async function cancelAdminOrder(orderCode: number) {
+  const { data } = await apiClient.post(
+    `/owner/operations/orders/${orderCode}/cancel`,
+  );
+  return data;
+}
+
+export async function refundAdminOrder(orderCode: number, refundReference: string) {
+  const { data } = await apiClient.post(
+    `/owner/operations/orders/${orderCode}/refund`,
+    { refundReference },
   );
   return data;
 }

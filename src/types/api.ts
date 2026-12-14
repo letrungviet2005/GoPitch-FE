@@ -141,6 +141,44 @@ export interface PaymentLinkResponse {
   checkoutUrl?: string;
   orderCode?: number | string;
   paymentLinkId?: string;
+  qrCode?: string;
+  accountName?: string;
+  accountNumber?: string;
+  bin?: string;
+  state?: string;
+  amount?: number;
+  expiresAt?: string;
+}
+
+export interface MyPaymentOrder {
+  orderCode: number;
+  amount: number;
+  state: string;
+  rawState?: string;
+  createdAt?: string;
+  expiresAt?: string;
+  billId?: number | null;
+  checkoutUrl?: string | null;
+  qrCode?: string | null;
+  accountName?: string | null;
+  accountNumber?: string | null;
+  bin?: string | null;
+  paymentLinkId?: string | null;
+  refundReference?: string | null;
+  refundedAt?: string | null;
+  canContinuePayment?: boolean;
+  clubId?: number | null;
+  clubName?: string | null;
+  clubAddress?: string | null;
+  clubSport?: string | null;
+  clubImageAvatar?: string | null;
+  demoData?: boolean;
+  pitchId?: number | null;
+  pitchName?: string | null;
+  date?: string | null;
+  startTime?: string | null;
+  endTime?: string | null;
+  slotCount?: number;
 }
 
 export interface LoginResponse {

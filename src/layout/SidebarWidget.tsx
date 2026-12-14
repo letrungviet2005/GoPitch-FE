@@ -1,23 +1,20 @@
-// Logo of Tailwind CSS Dashboard
+import { Link } from "react-router-dom";
+
 export default function SidebarWidget() {
   return (
-    <div
-      className={`
-        mx-auto mb-10 w-full max-w-60 rounded-2xl bg-gray-50 px-4 py-5 text-center dark:bg-white/[0.03]`}
-    >
-      <h3 className="mb-2 font-semibold text-gray-900 dark:text-white">
-        #1 with GOPITCH
+    <div className="mx-auto mb-6 w-full max-w-60 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4 text-center dark:border-slate-800 dark:bg-white/[0.03]">
+      <h3 className="mb-1 text-sm font-bold text-slate-900 dark:text-white">
+        GoPitch Portal
       </h3>
-      <p className="mb-4 text-gray-500 text-theme-sm dark:text-gray-400">
-        The best app to manage your club
+      <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
+        Hệ thống quản trị sân thể thao & AI đặt sân
       </p>
-      <a
-        target="_blank"
-        rel="nofollow"
-        className="flex items-center justify-center p-3 font-medium text-white rounded-lg bg-brand-500 text-theme-sm hover:bg-brand-600"
+      <Link
+        to="/"
+        className="flex items-center justify-center rounded-xl bg-brand-500 px-3 py-2 text-xs font-bold text-white transition hover:bg-brand-600"
       >
-        Admin
-      </a>
+        Về trang người chơi
+      </Link>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import type { ClubDetail } from "../../../types/api";
 import Pagination from "../../../components/pagination/Pagination";
 import { getStoredLocation } from "../../../hooks/locationHandler";
 import { calculateDistance } from "../../../utils/distanceCalculator";
+import { resolveClubImage } from "../../../utils/courtImages";
 
 const CITIES = ["Tất cả", "Đà Nẵng", "TP.HCM", "Hà Nội"];
 const SPORTS = ["Tất cả", "Cầu lông", "Bóng đá", "Pickleball", "Tennis", "Bóng rổ", "Golf"];
@@ -93,7 +94,7 @@ const Pitch: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="container mx-auto px-4 md:px-6 py-8 max-w-6xl space-y-6">
+      <div className="mx-auto px-4 sm:px-6 lg:px-8 py-8 max-w-[1520px] space-y-6">
         <header className="space-y-2">
           <h1 className="text-2xl md:text-3xl font-bold text-slate-900">
             Danh sách sân thể thao
@@ -179,8 +180,8 @@ const Pitch: React.FC = () => {
         )}
 
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {Array.from({ length: 6 }).map((_, idx) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            {Array.from({ length: 8 }).map((_, idx) => (
               <div
                 key={idx}
                 className="bg-white border border-slate-200 rounded-2xl p-4 h-64 animate-pulse"
@@ -197,7 +198,7 @@ const Pitch: React.FC = () => {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {clubs.map((club) => {
               const isBookable =
                 club.listingType !== "DIRECTORY" && club.ownerVerified !== false;
@@ -206,18 +207,25 @@ const Pitch: React.FC = () => {
                   ? Math.min(...club.pitchPrices.map((p) => p.price))
                   : null;
               const locationLine = [club.area, club.city].filter(Boolean).join(", ");
+              const resolved = resolveClubImage({
+                id: club.id,
+                name: club.name,
+                sport: club.sport,
+                imageAvatar: club.imageAvatar,
+              });
 
               return (
                 <article
                   key={club.id}
-                  className="bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col justify-between hover:border-slate-300 transition"
+                  className="bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col justify-between hover:border-emerald-400 transition"
                 >
                   <div>
-                    <div className="h-40 bg-slate-100 border-b border-slate-200 flex items-center justify-center overflow-hidden">
-                      {club.imageAvatar ? (
+                    <div className="relative aspect-[16/10] bg-slate-100 border-b border-slate-200 flex items-center justify-center overflow-hidden">
+                      {resolved.src ? (
                         <img
-                          src={club.imageAvatar}
-                          alt={club.name}
+                          src={resolved.src}
+                          alt={resolved.alt}
+                          loading="lazy"
                           className="w-full h-full object-cover"
                         />
                       ) : (
@@ -258,11 +266,6 @@ const Pitch: React.FC = () => {
                         ) : (
                           <span className="text-slate-500">
                             Hồ sơ danh bạ • Chưa có lịch trống trực tuyến
-                          </span>
-                        )}
-                        {club.demoData && (
-                          <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-medium">
-                            Dữ liệu minh họa
                           </span>
                         )}
                       </div>

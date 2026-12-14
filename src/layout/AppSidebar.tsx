@@ -20,45 +20,80 @@ type NavItem = {
   subItems?: { name: string; path: string; pro?: boolean; new?: boolean }[];
 };
 
-const navItems: NavItem[] = [
+const mainNavItems: NavItem[] = [
   {
     icon: <GridIcon />,
-    name: "Dashboard",
+    name: "Tổng quan",
     path: "/admin",
   },
   {
+    icon: <CalenderIcon />,
+    name: "Đơn đặt sân & PayOS",
+    path: "/admin/orders",
+  },
+  {
+    icon: <BoxCubeIcon />,
+    name: "Quản lý CLB & Sân",
+    path: "/admin/clubs",
+  },
+  {
+    icon: <CalenderIcon />,
+    name: "Lịch sân & Khóa giờ",
+    path: "/admin/calendar",
+  },
+  {
     icon: <PieChartIcon />,
-    name: "Quản lý doanh thu",
+    name: "Hóa đơn & Doanh thu",
     path: "/admin/revenue",
   },
   {
     icon: <BoxCubeIcon />,
-    name: "Quản lý Club - Sân",
-    path: "/admin/clubs",
-  },
-  {
-    icon: <BoxCubeIcon />,
-    name: "Duyệt sân & 3D",
+    name: "Duyệt sân & Mô hình 3D",
     path: "/admin/moderation",
   },
   {
     icon: <PieChartIcon />,
-    name: "Dự báo lượt đặt",
+    name: "Dự báo lượt đặt (AI)",
     path: "/admin/predict",
+  },
+  {
+    icon: <BoxCubeIcon />,
+    name: "AI Playground (NLP)",
+    path: "/admin/ai-playground",
   },
 ];
 
-const othersItems: NavItem[] = [];
+const systemAdminItems: NavItem[] = [
+  {
+    icon: <PieChartIcon />,
+    name: "Phân tích doanh thu",
+    path: "/admin/revenue-analysis",
+  },
+  {
+    icon: <UserCircleIcon />,
+    name: "Quản lý tài khoản",
+    path: "/admin/users",
+  },
+  {
+    icon: <UserCircleIcon />,
+    name: "Vai trò & Phân quyền",
+    path: "/admin/roles",
+  },
+  {
+    icon: <UserCircleIcon />,
+    name: "Danh mục quyền API",
+    path: "/admin/permissions",
+  },
+];
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
   const location = useLocation();
-  const isAdmin=(localStorage.getItem("userRole")||sessionStorage.getItem("userRole"))?.toLowerCase()==="admin";
-  const visibleItems=[...navItems,{icon:<CalenderIcon/>,name:"Lịch sân",path:"/admin/calendar"},...(isAdmin?[
-    {icon:<PieChartIcon/>,name:"Phân tích doanh thu",path:"/admin/revenue-analysis"},
-    {icon:<UserCircleIcon/>,name:"Tài khoản",path:"/admin/users"},
-    {icon:<UserCircleIcon/>,name:"Vai trò",path:"/admin/roles"},
-    {icon:<UserCircleIcon/>,name:"Quyền",path:"/admin/permissions"}]:[])];
+  const isAdmin =
+    (localStorage.getItem("userRole") || sessionStorage.getItem("userRole"))?.toLowerCase() ===
+    "admin";
+  const visibleItems = mainNavItems;
+  const visibleOthers = isAdmin ? systemAdminItems : [];
 
   const [openSubmenu, setOpenSubmenu] = useState<{
     type: "main" | "others";
@@ -78,7 +113,7 @@ const AppSidebar: React.FC = () => {
   useEffect(() => {
     let submenuMatched = false;
     ["main", "others"].forEach((menuType) => {
-      const items = menuType === "main" ? navItems : othersItems;
+      const items = menuType === "main" ? mainNavItems : systemAdminItems;
       items.forEach((nav, index) => {
         if (nav.subItems) {
           nav.subItems.forEach((subItem) => {
@@ -263,22 +298,24 @@ const AppSidebar: React.FC = () => {
               {renderMenuItems(visibleItems, "main")}
             </div>
 
-            <div>
-              <h2
-                className={`mb-4 text-[10px] font-semibold uppercase tracking-wider text-gray-400 flex ${
-                  !isExpanded && !isHovered
-                    ? "lg:justify-center"
-                    : "justify-start"
-                }`}
-              >
-                {isExpanded || isHovered || isMobileOpen ? (
-                  "Hệ thống"
-                ) : (
-                  <HorizontaLDots className="w-5 h-5" />
-                )}
-              </h2>
-              {renderMenuItems(othersItems, "others")}
-            </div>
+            {visibleOthers.length > 0 && (
+              <div>
+                <h2
+                  className={`mb-4 text-[10px] font-semibold uppercase tracking-wider text-gray-400 flex ${
+                    !isExpanded && !isHovered
+                      ? "lg:justify-center"
+                      : "justify-start"
+                  }`}
+                >
+                  {isExpanded || isHovered || isMobileOpen ? (
+                    "Hệ thống & Phân quyền"
+                  ) : (
+                    <HorizontaLDots className="w-5 h-5" />
+                  )}
+                </h2>
+                {renderMenuItems(visibleOthers, "others")}
+              </div>
+            )}
           </div>
         </nav>
       </div>
